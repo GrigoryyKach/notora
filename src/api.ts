@@ -5,7 +5,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type {
   AliasEntry, Backlinks, Entry, IndexStats, InitData, Inserted, LinkFormat, MoveReport, NoteInfo, PropertyInfo, Resolved, SearchResult,
-  TagCount, TrashMode, UpdatePhase, VaultInfo,
+  TagCount, TrashMode, UpdatePhase, VaultInfo, QueryOut, BaseOut, StartStats,
 } from './types';
 
 export const REPO = 'GrigoryyKach/notora';
@@ -64,6 +64,11 @@ export const api = {
     invoke<Inserted>('template_insert', { template, noteText, title, args: { dateFormat, timeFormat, lang } }),
   dailyOpen: (args: DailyArgs) => invoke<{ path: string; created: boolean }>('daily_open', { args }),
   formatDate: (format: string, lang: string) => invoke<string>('format_date', { format, lang }),
+
+  dqlRun: (query: string, thisPath: string) => invoke<QueryOut>('dql_run', { query, this: thisPath }),
+  dqlInline: (expr: string, thisPath: string) => invoke<{ ok: boolean; value?: unknown; error?: { message: string } }>('dql_inline', { expr, this: thisPath }),
+  baseRun: (path: string, view: number) => invoke<BaseOut>('base_run', { path, view }),
+  startStats: () => invoke<StartStats>('start_stats'),
 
   checkUpdate: () => invoke<{ tag: string; url: string } | null>('check_update'),
   applyUpdate: () => invoke<'launcher' | 'self' | 'page'>('apply_update'),

@@ -11,6 +11,7 @@
 //   --bench <note>          measure typing in a long note and write reports/typing.json
 //   --scroll <px>           scroll the open note by this much
 //   --selftest              run the flows of the app against the vault and write reports/selftest.json
+//   --bench-n2              measure queries, a base with every note and the start page; writes reports/n2perf.json
 //   --report-startup        write reports/startup.json when the first screen is up
 
 import { api } from '../api';
@@ -62,6 +63,7 @@ export async function runDevArgs(args: string[]): Promise<boolean> {
   const shotName = get('--shot');
   if (shotName) setTimeout(() => void shots(shotName), 1500);
   if (args.includes('--selftest')) setTimeout(() => void import('./selftest').then((m) => m.runSelfTest()), 1500);
+  if (args.includes('--bench-n2')) setTimeout(() => void import('./benchn2').then((m) => m.benchN2()), 1500);
   const bench = get('--bench');
   if (bench) setTimeout(() => void benchTyping(bench), 1200);
   return true;
@@ -102,6 +104,14 @@ async function shot(name: string) {
   } else if (name === 'switcher') {
     const { quickSwitcher } = await import('../state/commands');
     void quickSwitcher();
+  } else if (name === 'cards') {
+    for (let i = 0; i < 40 && !document.querySelector('.base-bar [role=tab]'); i++) await wait(100);
+    document.querySelectorAll<HTMLButtonElement>('.base-bar [role=tab]')[1]?.click();
+  } else if (name === 'start-edit') {
+    for (let i = 0; i < 40 && !document.querySelector('.start-actions button'); i++) await wait(100);
+    document.querySelector<HTMLButtonElement>('.start-actions button')?.click();
+  } else if (name === 'start') {
+    ops.openStart();
   } else if (name === 'complete') {
     for (let i = 0; i < 30 && !bridge.handle; i++) await wait(100);
     const v = bridge.handle?.view;

@@ -29,6 +29,10 @@ pub struct Index {
     /// Lower-case path -> real path.
     lower: HashMap<String, String>,
     pub excluded: Vec<String>,
+    /// target path -> notes that link to it; built on first use, dropped when any note changes.
+    inlinks: std::sync::Mutex<Option<std::sync::Arc<HashMap<String, Vec<String>>>>>,
+    /// Note paths sorted by lower-case path; built on first use, dropped when any note changes.
+    sorted: std::sync::Mutex<Option<std::sync::Arc<Vec<String>>>>,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -177,8 +181,77 @@ impl Index {
         }
     }
 
+    fn drop_caches(&self) {
+        if let Ok(mut g) = self.inlinks.lock() {
+            *g = None;
+        }
+        if let Ok(mut g) = self.sorted.lock() {
+            *g = None;
+        }
+    }
+
+    /// Every note path, sorted case-insensitively (the order Dataview results come out in).
+    pub fn sorted_paths(&self) -> std::sync::Arc<Vec<String>> {
+        if let Ok(g) = self.sorted.lock() {
+            if let Some(v) = g.as_ref() {
+                return v.clone();
+            }
+        }
+        let mut v: Vec<(String, &String)> = self.notes.keys().map(|k| (k.to_lowercase(), k)).collect();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        let arc = std::sync::Arc::new(v.into_iter().map(|x| x.1.clone()).collect::<Vec<_>>());
+        if let Ok(mut g) = self.sorted.lock() {
+            *g = Some(arc.clone());
+        }
+        arc
+    }
+
+    /// For every note, the notes that link to it (embeds and Markdown links included), sorted and without repeats.
+    pub fn inlinks_map(&self) -> std::sync::Arc<HashMap<String, Vec<String>>> {
+        if let Ok(g) = self.inlinks.lock() {
+            if let Some(m) = g.as_ref() {
+                return m.clone();
+            }
+        }
+        let mut m: HashMap<String, Vec<String>> = HashMap::new();
+        for (src, note) in &self.notes {
+            for l in &note.parsed.links {
+                if let Some(t) = self.resolve_link(l, src) {
+                    let v = m.entry(t).or_default();
+                    if !v.contains(src) {
+                        v.push(src.clone());
+                    }
+                }
+            }
+        }
+        for v in m.values_mut() {
+            v.sort();
+        }
+        let arc = std::sync::Arc::new(m);
+        if let Ok(mut g) = self.inlinks.lock() {
+            *g = Some(arc.clone());
+        }
+        arc
+    }
+
+    /// Resolved targets of a note's links, in order, without repeats.
+    pub fn outlinks(&self, path: &str) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        if let Some(n) = self.notes.get(path) {
+            for l in &n.parsed.links {
+                if let Some(t) = self.resolve_link(l, path) {
+                    if !out.contains(&t) {
+                        out.push(t);
+                    }
+                }
+            }
+        }
+        out
+    }
+
     /// Re-reads one path after a change on disk. A missing file is removed from the index.
     pub fn update_file(&mut self, vault: &Vault, rel: &str) {
+        self.drop_caches();
         let had = self.files.contains_key(rel);
         let on_disk = vault.stat(rel).ok().filter(|e| !e.dir);
         match on_disk {
@@ -207,6 +280,7 @@ impl Index {
 
     /// Drops everything below a removed or renamed folder.
     pub fn remove_prefix(&mut self, prefix: &str) {
+        self.drop_caches();
         let pre = format!("{}/", prefix.trim_end_matches('/'));
         let gone: Vec<String> = self.files.keys().filter(|p| p.starts_with(&pre)).cloned().collect();
         for p in gone {

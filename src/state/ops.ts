@@ -6,11 +6,13 @@ import { api } from '../api';
 import { CODE_LANGUAGES } from '../editor/setup';
 import { insertTemplate as insertTemplateIntoEditor } from '../editor/actions';
 import { tr, t, i18n } from '../i18n/index.svelte';
-import { basename, dirname, extOf, isInside, isMd, join, reparent, stemOf, validateName } from '../lib/paths';
+import { START_PATH, basename, dirname, extOf, isInside, isMd, join, reparent, stemOf, validateName } from '../lib/paths';
 import { ancestors, topLevel } from '../lib/tree';
 import type { Bookmark } from '../types';
 import { bridge, setJump } from './bridge.svelte';
 import { forgetVault, rememberVault } from './config.svelte';
+import { startPage } from './startpage.svelte';
+import { writing } from './stats.svelte';
 import { docs } from './docs.svelte';
 import { confirmDialog, infoDialog, pickDialog, ui } from './ui.svelte';
 import { vault } from './vault.svelte';
@@ -41,9 +43,13 @@ export async function openVault(path: string, opts: { create?: boolean } = {}): 
     ws.stop();
     const info = await vault.open(path, opts.create);
     rememberVault(path, info.name);
-    await ws.load(new Set(vault.files));
+    await ws.load(new Set([...vault.files, START_PATH]));
     ui.selection = { paths: new Set(), anchor: null };
-    await vault.refreshMeta();
+    // None of this is needed for the first screen: tags, the writing history and the start page layout load in parallel.
+    void vault.refreshMeta();
+    void writing.load();
+    void startPage.load();
+    if (vault.settings.startOnOpen && !ws.tabs.find(START_PATH)) openStart();
     return true;
   } catch (e) {
     forgetVaultIfMissing(path, e);
@@ -83,6 +89,7 @@ function forgetVaultIfMissing(path: string, e: unknown) {
 }
 
 export async function closeVault() {
+  await writing.saveNow();
   await docs.saveAll();
   await ws.saveNow();
   ws.stop();
@@ -155,6 +162,44 @@ export async function newNote(dir?: string, content = ''): Promise<string | null
   } catch (e) {
     fail(e);
     return null;
+  }
+}
+
+export function openStart() {
+  ws.tabs.open(START_PATH, { newTab: true });
+}
+
+/** A new base: an empty table of every note, ready to take filters. */
+export async function newBase(dir?: string): Promise<void> {
+  const content = ['views:', '  - type: table', '    name: ' + t('base.defaultView'), '    order:', '      - file.name', ''].join('\n');
+  try {
+    const path = await api.newUnique(dir ?? defaultFolder(), t('file.untitled'), '.base', content);
+    await vault.refresh();
+    if (dir) ws.toggleFolder(dir, true);
+    openFile(path, { newTab: true });
+  } catch (e) {
+    fail(e);
+  }
+}
+
+/** Ticks or unticks the task on `line` of a note (a checkbox in a query result). Open notes change in the editor. */
+export async function toggleTask(path: string, line: number): Promise<void> {
+  try {
+    const d = docs.get(path);
+    const text = d ? d.text : (await api.read(path)).text;
+    const lines = text.split('\n');
+    const re = /^(\s*(?:[-*+]|\d+[.)])\s+\[)([^\]])(\])/;
+    const m = re.exec(lines[line] ?? '');
+    if (!m) {
+      ui.toast(t('dv.taskMoved'), 'error');
+      return;
+    }
+    lines[line] = lines[line].replace(re, m[1] + (m[2] === ' ' ? 'x' : ' ') + m[3]);
+    const next = lines.join('\n');
+    if (d) docs.setText(path, next);
+    else await api.write(path, next);
+  } catch (e) {
+    fail(e);
   }
 }
 

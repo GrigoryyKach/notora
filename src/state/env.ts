@@ -6,7 +6,9 @@ import type { PreviewEnv } from '../editor/env';
 import { mountReader } from '../editor/reader';
 import { sliceForAnchor } from '../lib/anchor';
 import { extOf } from '../lib/paths';
+import { t } from '../i18n/index.svelte';
 import * as ops from './ops';
+import { onFilesChanged } from './queries';
 import { ui } from './ui.svelte';
 import { vault } from './vault.svelte';
 
@@ -98,6 +100,22 @@ export function makeEnv(path: string, depth = 0): PreviewEnv {
     },
     hoverEnd: () => {
       ui.hover = null;
+    },
+    query: {
+      run: (source) => api.dqlRun(source, path),
+      inline: (expr) => api.dqlInline(expr, path),
+      onChanged: onFilesChanged,
+      render: {
+        openLink: (p, newTab) => ops.openFile(p, { newTab }),
+        toggleTask: (p, line) => void ops.toggleTask(p, line),
+        text: {
+          empty: t('dv.empty'),
+          results: (n, ms) => t('dv.results', { n, ms }),
+          error: t('dv.error'),
+          where: (line, col) => t('dv.where', { line, col }),
+          task: t('dv.task'),
+        },
+      },
     },
   };
 }

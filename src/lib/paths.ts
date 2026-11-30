@@ -30,9 +30,14 @@ const CODE = new Set([
 ]);
 export const isCode = (p: string) => CODE.has(extOf(p));
 
-export type FileKind = 'note' | 'code' | 'image' | 'pdf' | 'other';
+export type FileKind = 'note' | 'code' | 'image' | 'pdf' | 'other' | 'base' | 'start';
+
+/** The pseudo path of the start page tab. */
+export const START_PATH = '::start';
 
 export function kindOf(p: string): FileKind {
+  if (p === START_PATH) return 'start';
+  if (extOf(p) === 'base') return 'base';
   if (isMd(p)) return 'note';
   if (isImage(p)) return 'image';
   if (isPdf(p)) return 'pdf';

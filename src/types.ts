@@ -162,6 +162,8 @@ export interface VaultSettings {
   templatesFolder: string;
   templateDateFormat: string;
   templateTimeFormat: string;
+  /** Open the start page in a tab when a vault opens. */
+  startOnOpen: boolean;
 }
 
 export interface Bookmark {
@@ -174,7 +176,7 @@ export interface Bookmark {
   children?: Bookmark[];
 }
 
-export type TabKind = 'note' | 'code' | 'image' | 'pdf' | 'other';
+export type TabKind = 'note' | 'code' | 'image' | 'pdf' | 'other' | 'base' | 'start';
 
 export interface TabState {
   id: string;
@@ -189,6 +191,8 @@ export interface TabState {
   scroll: number;
   /** Selection head to restore. */
   cursor: number;
+  /** A base tab showing its YAML text instead of the table. */
+  text?: boolean;
 }
 
 export interface WorkspaceState {
@@ -201,4 +205,85 @@ export interface WorkspaceState {
   leftTab: 'files' | 'bookmarks';
   rightTab: 'outline' | 'backlinks' | 'tags';
   expanded: string[];
+}
+
+// ───────────── Dataview, Bases, start page ─────────────
+
+/** A query value as the engine sends it: plain JSON, or an object tagged with `t`. */
+export type QVal = null | boolean | number | string | QVal[] | { t: 'link'; path: string; name: string; exists: boolean } | { t: 'date' | 'dur'; v: string } | { t: 'obj'; v: Record<string, QVal> } | { t: 'task'; path: string; line: number; text: string; status: string; completed: boolean };
+
+export interface QueryError {
+  message: string;
+  pos: number;
+  line: number;
+  col: number;
+}
+
+export interface QueryOut {
+  kind: 'table' | 'list' | 'task' | 'calendar' | 'error';
+  headers: string[];
+  rows: QVal[][];
+  groups: { key: QVal; tasks: QVal[] }[] | null;
+  total: number;
+  ms: number;
+  error: QueryError | null;
+  touched: string[];
+  touchedAll: boolean;
+}
+
+export interface BaseColumn {
+  id: string;
+  name: string;
+  editable: boolean;
+}
+
+export interface BaseRow {
+  path: string;
+  cells: QVal[];
+  raw: unknown[];
+}
+
+export interface BaseOut {
+  views: { name: string; type: string }[];
+  view: number;
+  columns: BaseColumn[];
+  rows: BaseRow[];
+  total: number;
+  ms: number;
+  error: string | null;
+}
+
+export interface StartStats {
+  notes: number;
+  words: number;
+  recent: { path: string; time: number }[];
+  topTags: [string, number][];
+  orphanCount: number;
+  orphans: string[];
+  unresolvedCount: number;
+  unresolved: { source: string; target: string }[];
+  tasksOpen: number;
+  tasksDue: { path: string; line: number; text: string; due: string; overdue: boolean }[];
+  createdWeek: number;
+  createdRecent: { path: string; time: number }[];
+  ms: number;
+}
+
+export type WidgetType = 'stats' | 'today' | 'recent' | 'heatmap' | 'tags' | 'orphans' | 'unresolved' | 'tasks' | 'created' | 'random' | 'pinned';
+
+export interface WidgetState {
+  id: string;
+  type: WidgetType;
+  /** Width in columns of the 3-column grid. */
+  size: 1 | 2 | 3;
+}
+
+export interface StartLayout {
+  widgets: WidgetState[];
+}
+
+/** `.notora/stats.json`: words added per day, and the word count last seen per note. */
+export interface WritingStats {
+  days: Record<string, number>;
+  words: Record<string, number>;
 }

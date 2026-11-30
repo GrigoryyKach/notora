@@ -9,6 +9,7 @@
   import { ui } from '../state/ui.svelte';
   import { checkNow, startUpdate, upd } from '../state/update.svelte';
   import { vault } from '../state/vault.svelte';
+  import { startPage, WIDGET_TYPES } from '../state/startpage.svelte';
   import type { VaultSettings } from '../types';
   import Icon from './Icon.svelte';
 
@@ -29,7 +30,7 @@
   }
 
   const TABS = ['general', 'editor', 'files', 'daily', 'templates', 'hotkeys', 'start', 'sync', 'about'] as const;
-  const SOON = new Set(['start', 'sync']);
+  const SOON = new Set(['sync']);
 
   const defs: Def[] = [
     { id: 'language', tab: 'general', control: 'select', scope: 'app', key: 'language', options: LANGS.map((l) => ({ value: l.id, label: ('lang.' + l.id) as Key })) },
@@ -59,6 +60,8 @@
     { id: 'dailyFolder', tab: 'daily', control: 'text', scope: 'vault', key: 'dailyFolder', placeholder: 'Daily' },
     { id: 'dailyFormat', tab: 'daily', control: 'date-format', scope: 'vault', key: 'dailyFormat', placeholder: 'YYYY-MM-DD' },
     { id: 'dailyTemplate', tab: 'daily', control: 'text', scope: 'vault', key: 'dailyTemplate', placeholder: 'Templates/Daily.md' },
+
+    { id: 'startOnOpen', tab: 'start', control: 'toggle', scope: 'vault', key: 'startOnOpen' },
 
     { id: 'templatesFolder', tab: 'templates', control: 'text', scope: 'vault', key: 'templatesFolder', placeholder: 'Templates' },
     { id: 'templateDateFormat', tab: 'templates', control: 'date-format', scope: 'vault', key: 'templateDateFormat', placeholder: 'YYYY-MM-DD' },
@@ -342,6 +345,31 @@
         {#each defs.filter((d) => d.tab === tab) as d (d.id)}
           {@render row(d)}
         {/each}
+        {#if tab === 'start'}
+          <div class="section-title">{t('start.widgets')}</div>
+          <div class="set-card">
+            {#each WIDGET_TYPES as wt (wt)}
+              {@const idx = startPage.layout.widgets.findIndex((w) => w.type === wt)}
+              {@const on = idx >= 0}
+              <div class="set-row">
+                <div class="set-text"><div class="set-name">{tr('widget.' + wt)}</div></div>
+                <div class="set-control">
+                  {#if on}
+                    <select value={String(startPage.layout.widgets[idx].size)} aria-label={t('start.sizeLabel')} onchange={(e) => startPage.setSize(wt, Number(e.currentTarget.value) as 1 | 2 | 3)}>
+                      <option value="1">{t('start.size', { n: 1 })}</option>
+                      <option value="2">{t('start.size', { n: 2 })}</option>
+                      <option value="3">{t('start.size', { n: 3 })}</option>
+                    </select>
+                    <button class="icon-btn" aria-label={t('start.up')} title={t('start.up')} disabled={idx === 0} onclick={() => startPage.move(wt, idx - 1)}>↑</button>
+                    <button class="icon-btn" aria-label={t('start.down')} title={t('start.down')} disabled={idx === startPage.layout.widgets.length - 1} onclick={() => startPage.move(wt, idx + 1)}>↓</button>
+                  {/if}
+                  <button class="toggle" class:on role="switch" aria-checked={on} aria-label={tr('widget.' + wt)} onclick={() => (on ? startPage.remove(wt) : startPage.add(wt))}><span></span></button>
+                </div>
+              </div>
+            {/each}
+          </div>
+          <button class="btn mt-btn" onclick={() => startPage.reset()}>{t('start.reset')}</button>
+        {/if}
         {#if tab === 'editor' && !vault.info}<div class="muted-text">{t('settings.needVault')}</div>{/if}
       {/if}
       <datalist id="dl-notes">{#each noteFiles as p (p)}<option value={p}>{stemOf(basename(p))}</option>{/each}</datalist>

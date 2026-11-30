@@ -14,12 +14,15 @@
   import Toasts from './components/Toasts.svelte';
   import UpdateOverlay from './components/UpdateOverlay.svelte';
   import Viewer from './components/Viewer.svelte';
+  import BaseView from './components/BaseView.svelte';
+  import StartPage from './components/StartPage.svelte';
   import Welcome from './components/Welcome.svelte';
   import { t } from './i18n/index.svelte';
   import { handleKey } from './state/commands';
   import { applyTheme, cfg, loadConfig, saveConfigNow } from './state/config.svelte';
   import { docs } from './state/docs.svelte';
   import { forgetFileUrls } from './state/env';
+  import { emitFilesChanged } from './state/queries';
   import * as ops from './state/ops';
   import { ui } from './state/ui.svelte';
   import { checkNow, upd } from './state/update.svelte';
@@ -52,7 +55,10 @@
     changed = new Set();
     changeTimer = null;
     forgetFileUrls(paths);
+    const before = new Set(vault.files);
     await vault.refresh();
+    const structural = vault.files.length !== before.size || vault.files.some((f) => !before.has(f));
+    emitFilesChanged({ paths, structural });
     const open = docs.paths().filter((p) => paths.some((c) => c === p || p.startsWith(c + '/')));
     const gone = await docs.external(open);
     // A file deleted outside the app closes its tab (unless it has unsaved edits, then a banner offers to save again).
@@ -118,7 +124,9 @@
   onMount(() => {
     const unlisten: (() => void)[] = [];
     void (async () => {
+      const marks: Record<string, number> = { scriptStart: Math.round(performance.now()) };
       const init = await api.init();
+      marks.initState = Math.round(performance.now());
       upd.version = init.version;
       loadConfig(init.config, init.markerLanguage);
       applyTheme();
@@ -143,7 +151,9 @@
           }
         }),
       );
+      marks.listeners = Math.round(performance.now());
       const handled = await runDevArgs(init.args);
+      marks.vaultOpen = Math.round(performance.now());
       if (!handled && cfg.startup === 'last' && cfg.lastVault) await ops.openVault(cfg.lastVault);
       booted = true;
       // Show the window once the first screen has been drawn, then report how long the start took.
@@ -152,7 +162,8 @@
           await api.showWindow();
           if (init.args.includes('--report-startup')) {
             const again = await api.init();
-            await api.writeReport('startup.json', JSON.stringify({ startupMs: again.startupMs, notes: vault.stats?.notes ?? 0 }));
+            marks.firstPaint = Math.round(performance.now());
+            await api.writeReport('startup.json', JSON.stringify({ startupMs: again.startupMs, notes: vault.stats?.notes ?? 0, marksMs: marks }));
           }
         }),
       );
@@ -185,9 +196,13 @@
       <TabStrip />
       <div class="main-body">
         {#if tab}
-          {#key tab.id + '|' + tab.path}
-            {#if tab.kind === 'note' || tab.kind === 'code'}
+          {#key tab.id + '|' + tab.path + '|' + (tab.text ? 'text' : '')}
+            {#if tab.kind === 'note' || tab.kind === 'code' || (tab.kind === 'base' && tab.text)}
               <EditorPane {tab} />
+            {:else if tab.kind === 'base'}
+              <BaseView {tab} />
+            {:else if tab.kind === 'start'}
+              <StartPage />
             {:else}
               <Viewer {tab} />
             {/if}

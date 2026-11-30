@@ -111,7 +111,7 @@ describe('properties', () => {
     const out = applyChange(doc, setProp(doc, 'rating', 4)!);
     expect(out).toContain('rating: 4');
     const list = applyChange('x', setProp('x', 'tags', ['one', 'two'])!);
-    expect(list).toContain('tags: [ one, two ]');
+    expect(list).toContain('tags: [one, two]');
   });
 
   it('removes and renames', () => {

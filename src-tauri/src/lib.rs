@@ -20,13 +20,16 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 use tauri::{Emitter, Manager, PhysicalPosition, PhysicalSize, State, WindowEvent};
 
+pub mod bases;
 pub mod demo;
+pub mod dql;
 pub mod index;
 pub mod links;
 pub mod parse;
 pub mod search;
 pub mod selfupdate;
 pub mod session;
+pub mod stats;
 pub mod template;
 pub mod vault;
 pub mod watcher;
@@ -657,6 +660,40 @@ fn open_url(url: String) {
     }
 }
 
+// ───────────── Dataview, Bases, start page ─────────────
+
+#[tauri::command(async)]
+fn dql_run(state: State<App>, query: String, this: String) -> Result<dql::QueryOut, String> {
+    let s = state.get()?;
+    let idx = s.index.read().map_err(|_| "poisoned".to_string())?;
+    Ok(dql::run_query(&idx, &query, &this))
+}
+
+#[tauri::command(async)]
+fn dql_inline(state: State<App>, expr: String, this: String) -> Result<serde_json::Value, String> {
+    let s = state.get()?;
+    let idx = s.index.read().map_err(|_| "poisoned".to_string())?;
+    Ok(dql::run_inline(&idx, &expr, &this))
+}
+
+#[tauri::command(async)]
+fn base_run(state: State<App>, path: String, view: usize) -> Result<bases::BaseOut, String> {
+    let s = state.get()?;
+    let (text, _) = s.vault.read_text(&path)?;
+    let idx = s.index.read().map_err(|_| "poisoned".to_string())?;
+    Ok(bases::run_base(&idx, &path, &text, view))
+}
+
+#[tauri::command(async)]
+fn start_stats(state: State<App>) -> Result<stats::StartStats, String> {
+    let s = state.get()?;
+    let idx = s.index.read().map_err(|_| "poisoned".to_string())?;
+    let now = chrono::Local::now();
+    let today = now.format("%Y-%m-%d").to_string();
+    let week_ago = (now - chrono::Duration::days(7)).timestamp_millis();
+    Ok(stats::start_stats(&idx, &today, week_ago))
+}
+
 /// A link the user clicked in a note: web pages and e-mail addresses open in the default application.
 #[tauri::command]
 fn open_link(url: String) {
@@ -822,7 +859,11 @@ pub fn run() {
             apply_update,
             update_phase,
             open_url,
-            open_link
+            open_link,
+            dql_run,
+            dql_inline,
+            base_run,
+            start_stats
         ])
         .run(tauri::generate_context!())
         .expect("error while running Notora");

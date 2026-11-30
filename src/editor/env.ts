@@ -2,6 +2,22 @@
 // Keeping it behind a facet means the editor extensions have no import of the app's stores (testable alone).
 
 import { Facet } from '@codemirror/state';
+import type { QueryOut } from '../types';
+import type { RenderEnv } from './queryRender';
+
+export interface FileChange {
+  paths: string[];
+  /** Files were created or removed (not only edited). */
+  structural: boolean;
+}
+
+export interface QueryEnv {
+  run(source: string): Promise<QueryOut>;
+  inline(expr: string): Promise<{ ok: boolean; value?: unknown; error?: { message: string } }>;
+  render: RenderEnv;
+  /** Called after files changed on disk; returns the way to stop listening. */
+  onChanged(cb: (c: FileChange) => void): () => void;
+}
 
 export interface PreviewEnv {
   /** Reading mode: nothing is revealed for editing, comments are hidden, the document is rendered whole. */
@@ -27,6 +43,8 @@ export interface PreviewEnv {
   /** Ctrl-hover over a link: shows a preview of the note next to `rect`; `hoverEnd` hides it. */
   hoverLink(target: string, anchor: string | null, rect: DOMRect): void;
   hoverEnd(): void;
+  /** Dataview: running queries and drawing their results. */
+  query: QueryEnv;
 }
 
 export const defaultEnv: PreviewEnv = {
@@ -44,6 +62,12 @@ export const defaultEnv: PreviewEnv = {
   openTag: () => undefined,
   hoverLink: () => undefined,
   hoverEnd: () => undefined,
+  query: {
+    run: async () => ({ kind: 'table', headers: [], rows: [], groups: null, total: 0, ms: 0, error: null, touched: [], touchedAll: false }),
+    inline: async () => ({ ok: true, value: null }),
+    render: { openLink: () => undefined, toggleTask: () => undefined, text: { empty: '', results: () => '', error: '', where: () => '', task: '' } },
+    onChanged: () => () => undefined,
+  },
 };
 
 export const previewEnv = Facet.define<PreviewEnv, PreviewEnv>({

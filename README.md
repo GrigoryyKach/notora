@@ -3,7 +3,7 @@
 A fast Markdown workspace, part of the NIMVORO utility suite. Notes are plain `.md` files in a folder you choose (a "vault"). Notora opens an existing Obsidian vault too and never changes its `.obsidian` folder.
 Tauri 2: a Rust core (files, index, search, link updates, watcher) and a Svelte 5 + CodeMirror 6 interface on the system web view. One executable, no telemetry, fully offline.
 
-This is **stage N1** (0.1.1): the core. Later stages add Dataview, Bases and a start page (N2), Excalidraw canvases, boards and code files (N3), a calendar, PDF export, split view and new windows (N4), and backup to your own Google Drive (N5). Entries for them are already in the menus, disabled and marked "Coming soon".
+This is **stage N2** (0.2.0): the core (N1) plus a built-in Dataview, Bases and a start page. Later stages add Excalidraw canvases and boards (N3), a calendar, PDF export, split view and new windows (N4), and backup to your own Google Drive (N5). Entries for them are already in the menus, disabled and marked "Coming soon".
 
 ## Platforms
 
@@ -45,6 +45,72 @@ Theme: System (default), Light or Dark.
 ### Search
 Vault search (`Ctrl+Shift+F`) with operators: `"exact phrase"`, `-exclude`, `path:`, `file:`, `tag:`, `line:(two words)` (same line), `/regex/`, plus a match-case switch. Results are grouped by note with highlighted snippets; a click opens the note at the match. A search can be bookmarked. Right-click a folder → *Search in folder* pre-fills `path:`.
 The quick switcher (`Ctrl+O`) opens a file by fuzzy name (and can create it); the command palette (`Ctrl+P`) lists every command with its hotkey.
+
+### Dataview (built in)
+
+Write a query in a code block with the language `dataview`. In live preview and reading mode the block is drawn as its result (a table, a list, tasks or a calendar); put the cursor in it to edit the query. Results update by themselves, after a short pause, when a note the query read from changes or a note is created or deleted. Tasks in a result can be ticked in place: the checkbox is written to the note (through the open editor when the note is open).
+
+````
+```dataview
+TABLE status, due AS "Due", owner
+FROM "Projects"
+WHERE status != "done"
+SORT due ASC
+```
+````
+
+**Supported DQL.** The query engine is written from scratch in Rust on top of the index and never runs any script.
+
+- Query types: `TABLE [WITHOUT ID]`, `LIST [WITHOUT ID] [expr]`, `TASK`, `CALENDAR expr`.
+- `FROM`: `#tag` (nested tags match their parent), `"folder"` or `"folder/Note.md"`, `[[Note]]` (notes that link to it), `outgoing([[Note]])`, `-source`, `and`, `or`, parentheses.
+- Clauses, in any order and repeated: `WHERE`, `SORT expr [ASC|DESC], ...`, `GROUP BY expr [AS name]` (rows get `key` and `rows`; groups come out sorted), `FLATTEN expr [AS name]`, `LIMIT n`.
+- Fields: every frontmatter property and inline field (`key:: value` on a line, or `[key:: value]` / `(key:: value)` inside text; a key with spaces is reached as `favourite-color`), and the implicit `file.name`, `path`, `folder`, `ext`, `size`, `ctime`, `mtime`, `cday`, `mday`, `link`, `tags`, `etags`, `aliases`, `inlinks`, `outlinks`, `tasks`, `day`, `starred`. Task rows also have `text`, `completed`, `checked`, `status`, `line` and the inline fields of the task (`[due:: 2026-12-01]`). `this` is the note that holds the query; frontmatter links and dates are real links and dates (`owner.age`, `joined.year`).
+- Expressions: numbers, strings, booleans, `null`, lists `[1, 2]`, objects, indexing `a[0]` and `a["key"]`, `.field` (also over lists), the operators `+ - * / % = != < > <= >= and or !`, date and duration arithmetic (`date(today) - file.cday`, `file.mtime + dur("1 week")`), and lambdas `(x) => x > 1`.
+- Functions: `length contains icontains econtains containsword startswith endswith lower upper trim replace regextest regexmatch regexreplace split join substring slice truncate round floor ceil trunc abs min max sum product average reverse sort unique nonnull flat filter map any all none list typeof choice default isnull number string link date dur striptime dateformat object extract`. `date()` takes ISO text or `today now tomorrow yesterday sow eow som eom soy eoy`.
+- Inline queries: `` `= expr` `` inside a sentence shows the value of the expression for the current note.
+- Errors: a query that does not parse is drawn as a message with the line and column and a caret under the mistake. It never breaks the editor.
+
+**Differences from the Dataview plugin.**
+
+- **No DataviewJS** (`dataviewjs` blocks and `` `$= ...` `` inline JavaScript). Running notes' JavaScript is a security risk, so Notora does not do it; those blocks stay as plain code and an inline `$=` shows a short note.
+- `<`, `>`, `<=` and `>=` with a missing value are false, so `WHERE due < date(today)` does not match notes that have no `due` (Dataview ranks a missing value lowest and matches them).
+- Not supported: `csv()` sources, `file.lists`, list items as rows (`FROM` always lists notes; `TASK` lists tasks), the `dv.` API and DataviewJS. Dates are shown in ISO form (`2026-12-01`), not in the long locale format.
+- Results come out sorted by note path unless you `SORT`.
+
+### Bases (built in)
+
+A `.base` file is a database view over your notes, in Obsidian's YAML format. Create one with *New base* in the file or folder menu (or the New file button); it opens as a table with a view switcher, a row filter and sortable headers. Table rows are drawn virtually, so a base with 10,000 notes scrolls smoothly.
+
+```yaml
+filters:
+  and:
+    - file.folder == "Projects"
+formulas:
+  budget_k: if(budget, round(budget / 1000, 1), "")
+properties:
+  formula.budget_k:
+    displayName: Budget (k)
+views:
+  - type: table          # or: cards
+    name: All projects
+    order: [file.name, status, due, formula.budget_k]
+    sort:
+      - property: due
+        direction: ASC
+    limit: 100
+```
+
+- `filters` (base-wide and per view): strings, or `and` / `or` / `not` lists of them. The expression language is the one of Dataview above, plus `==`, `&&`, `||` and method calls such as `file.hasTag("x")`, `file.inFolder("Projects")`, `file.hasLink("Note")` and `file.name.contains("a")`.
+- `formulas`: named expressions, used as `formula.name`; formulas may use other formulas.
+- `properties`: `displayName` per column. Columns are `file.*`, `formula.*` and frontmatter properties (with or without `note.`).
+- Views: `table` and `cards`, each with `name`, `filters`, `order`, `sort` and `limit`. Other view types show a clear message.
+- **Editing cells.** Double-click a frontmatter cell (a checkbox cell toggles on click). The value is written to the note's frontmatter with the code behind the properties table: key order and comments are kept and no other key changes; the value keeps the type of the old one (number, checkbox, list, text). `Ctrl+Z` in the base undoes the last cell edits, and refuses when the note has changed since. File and formula columns are read-only.
+- An invalid base shows an error view with the reason and a button that opens the YAML as text. *Edit as text* is also always in the toolbar.
+
+### Start page
+
+A dashboard tab that opens with the vault (Settings → Start page switches that off). Widgets: note and word counts, today's note, a random note, a writing heat map and streak, recently edited notes, notes created this week, open and due tasks, top tags, orphan notes, unresolved links and pinned notes (your file bookmarks). **Edit** adds, removes, drags to reorder and resizes (1 to 3 of 3 columns) the widgets; Settings → Start page has the same controls. The layout is saved per vault in `.notora/startpage.json`.
+The heat map counts the **words added per day**. A small per-vault file, `.notora/stats.json`, is updated when a note is saved in Notora: the words that were not in the note when it was opened or last saved count for that day (deleting does not subtract). It does not use git or file times.
 
 ### Bookmarks
 Files, folders, headings (right-click in the outline) and searches, in groups, reorderable by dragging.

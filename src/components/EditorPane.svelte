@@ -27,7 +27,7 @@
   // svelte-ignore state_referenced_locally
   const path = tab.path;
   // svelte-ignore state_referenced_locally
-  const kind = tab.kind === 'code' ? 'code' : 'note';
+  const kind = tab.kind === 'code' || tab.kind === 'base' ? 'code' : 'note';
 
   let host: HTMLDivElement | undefined = $state();
   let scroller: HTMLDivElement | undefined = $state();

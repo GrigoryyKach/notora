@@ -23,7 +23,7 @@
         { label: t('menu.newCode'), icon: 'fileCode', onclick: () => void ops.newCodeFile(dir || undefined) },
         { label: t('menu.newBoard'), icon: 'link', disabled: true, hint: soon },
         { label: t('menu.newCanvas'), icon: 'edit', disabled: true, hint: soon },
-        { label: t('menu.newBase'), icon: 'list', disabled: true, hint: soon },
+        { label: t('menu.newBase'), icon: 'list', onclick: () => void ops.newBase(dir || undefined) },
       ],
     };
   }

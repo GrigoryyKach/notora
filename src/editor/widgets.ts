@@ -4,6 +4,7 @@ import { StateEffect } from '@codemirror/state';
 import { EditorView, WidgetType } from '@codemirror/view';
 import { parseTable, renderInline } from './inlineRender';
 import { previewEnv, type PreviewEnv } from './env';
+import { renderQuery, valueNode } from './queryRender';
 
 /** Toggles a callout between folded and open. The value is the position where the callout starts. */
 export const toggleCalloutFold = StateEffect.define<number>({ map: (pos, change) => change.mapPos(pos) });
@@ -335,4 +336,85 @@ export class CalloutTitleWidget extends WidgetType {
 /** The facet is read here so a widget created before a configuration change still gets the current environment. */
 export function envOf(view: EditorView): PreviewEnv {
   return view.state.facet(previewEnv);
+}
+
+// ───────────── Dataview ─────────────
+
+/** A ```dataview block drawn as its result. It runs again when files it read from change. */
+export class QueryWidget extends WidgetType {
+  private stop: (() => void) | null = null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  constructor(
+    readonly source: string,
+    readonly env: PreviewEnv,
+  ) {
+    super();
+  }
+  eq(o: QueryWidget) {
+    return o.source === this.source && o.env.path === this.env.path;
+  }
+  toDOM() {
+    const host = document.createElement('div');
+    host.className = 'dv-block';
+    let known: { touched: Set<string>; all: boolean; failed: boolean } = { touched: new Set(), all: true, failed: true };
+    const q = this.env.query;
+    const run = async () => {
+      try {
+        const out = await q.run(this.source);
+        known = { touched: new Set(out.touched), all: out.touchedAll, failed: !!out.error };
+        host.replaceChildren(renderQuery(out, this.source, q.render));
+      } catch (e) {
+        host.textContent = String(e);
+      }
+    };
+    void run();
+    this.stop = q.onChanged((c) => {
+      // Only queries that read from a changed note, or that may now see a new or removed one, run again.
+      if (!(known.all || known.failed || c.structural || c.paths.some((p) => known.touched.has(p)))) return;
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = setTimeout(() => void run(), 250);
+    });
+    return host;
+  }
+  destroy() {
+    this.stop?.();
+    if (this.timer) clearTimeout(this.timer);
+  }
+  ignoreEvent() {
+    return true;
+  }
+}
+
+/** An inline query: `= this.file.name` inside backticks. */
+export class InlineQueryWidget extends WidgetType {
+  private stop: (() => void) | null = null;
+  constructor(
+    readonly expr: string,
+    readonly env: PreviewEnv,
+  ) {
+    super();
+  }
+  eq(o: InlineQueryWidget) {
+    return o.expr === this.expr && o.env.path === this.env.path;
+  }
+  toDOM() {
+    const span = document.createElement('span');
+    span.className = 'dv-inline';
+    const q = this.env.query;
+    const run = () =>
+      void q.inline(this.expr).then((r) => {
+        span.classList.toggle('dv-inline-error', !r.ok);
+        if (!r.ok) span.textContent = r.error?.message ?? 'error';
+        else span.replaceChildren(valueNode(r.value as never, q.render));
+      });
+    run();
+    this.stop = q.onChanged(() => run());
+    return span;
+  }
+  destroy() {
+    this.stop?.();
+  }
+  ignoreEvent() {
+    return false;
+  }
 }

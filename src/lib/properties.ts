@@ -100,7 +100,7 @@ export function coerce(value: unknown, type: PropType): unknown {
 }
 
 function render(d: Document): string {
-  const out = d.toString({ lineWidth: 0 });
+  const out = d.toString({ lineWidth: 0, flowCollectionPadding: false });
   return out.endsWith('\n') ? out : out + '\n';
 }
 

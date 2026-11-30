@@ -24,6 +24,7 @@ export const defaultSettings: VaultSettings = {
   templatesFolder: 'Templates',
   templateDateFormat: 'YYYY-MM-DD',
   templateTimeFormat: 'HH:mm',
+  startOnOpen: true,
 };
 
 export const defaultConfig: AppConfig = {

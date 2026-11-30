@@ -1,4 +1,4 @@
-# Notora performance (N1, version 0.1.1)
+# Notora performance (version 0.2.0: N1 and N2)
 
 The promise of Notora is speed and low resource use. This file records how it was measured and what came out on the last run, so the next run can be compared with it.
 
@@ -6,11 +6,11 @@ The promise of Notora is speed and low resource use. This file records how it wa
 
 | Target | Result |
 |---|---|
-| Cold start under 1 s | 0.52 to 0.59 s |
-| About 150 MB of RAM with a 1,000-note vault open | 101 MB |
+| Cold start under 1 s | 0.61 to 0.62 s (0.52 to 0.59 s at 0.1.0; see the N2 section) |
+| About 150 MB of RAM with a 1,000-note vault open | 110 to 115 MB (101 MB at 0.1.0) |
 | Index 10,000 notes in under 3 s | 0.49 s |
 | Search results in under 100 ms | slowest query 82 ms, typical 2 to 10 ms |
-| No typing lag in a 5,000-line note | 2.4 ms per edit, one frame to the screen |
+| No typing lag in a 5,000-line note | 3.0 ms per edit (live preview), one frame to the screen |
 
 ## Setup
 
@@ -49,3 +49,23 @@ The promise of Notora is speed and low resource use. This file records how it wa
 - Files, parsing, the index, search and link rewriting are Rust. The index keeps each note's text and facts in memory and is updated per file when the watcher reports a change.
 - The editor is CodeMirror 6 with viewport rendering; only the visible part of a long note is in the DOM.
 - The window is shown only when the first screen has been drawn, and the UI is a small Svelte 5 bundle (about 340 KB gzip with the editor); languages for code blocks and KaTeX load on first use.
+
+## N2: Dataview, Bases, start page
+
+Same machine, same release build and the same generated 10,000-note vault (`scripts/gen-vault.mjs`).
+
+| Target | Result |
+|---|---|
+| A typical `TABLE ... FROM #tag WHERE ... SORT ...` under 50 ms | 20 to 32 ms in Rust (a tag with 2,945 notes, 6 query shapes, best of 5) |
+| A note with 5 queries adds under 100 ms | all five answered in 24 ms when asked together (they run on separate threads); the first result is on screen 117 ms after the click, which includes opening the note itself |
+| A `.base` with 10,000 rows: first paint under 200 ms | 142 to 154 ms from the click to the first rows; 26 rows are in the DOM, 39 while scrolling at 60 frames per second |
+| The start page opens in under 150 ms | 15 to 84 ms from the click to the numbers on screen (the statistics take 32 ms in Rust) |
+| Idle CPU stays at zero | 0 ms of CPU in 10 s with a note of query results open (after the first seconds of settling), 31 ms with the start page, 63 ms with a plain note (the blinking caret) |
+
+How they were taken:
+
+- **Queries and statistics in Rust:** `cargo test --release --test perf -- --ignored --nocapture` (the "dql", "base" and "start page" lines). The base takes 93 ms in Rust for 10,000 rows (filter, a formula, a sort, JSON), the six typical queries 20 to 32 ms each; the backlink map used by `file.inlinks` and orphan counts is built once per index state and reused. Note paths are sorted once and kept.
+- **In the real window:** `scripts\run-report.ps1 -Report n2perf.json -AppArgs '--vault',<10k vault>,'--bench-n2'` creates a note with five query blocks and an `All notes.base` in the temporary vault and times them with `performance.now()`; the numbers above are from two runs. The base scroll test moves 30 steps of 4,000 px and times each frame.
+- **Idle CPU:** the processor time of the app and its WebView2 processes over 10 seconds, after settling.
+
+**Start-up moved up by about 60 ms** from 0.1.0 (0.55 s to 0.61 s) and memory by about 10 MB: the bundle grew by the query renderer, the base and the start page (1.07 MB, about 345 KB gzip), and the vault opens with a Start tab. The start page's data, the tags and the writing history load after the first screen, not before it. Most of the 0.6 s is WebView2 itself (about 0.34 s before the page starts, 0.12 s for the vault and the first screen). Typing, search and indexing are unchanged within noise.

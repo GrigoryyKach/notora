@@ -29,6 +29,8 @@ pub struct Entry {
     pub dir: bool,
     pub size: u64,
     pub mtime: i64,
+    /// Creation time (falls back to the modification time where the file system has none).
+    pub ctime: i64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -54,6 +56,14 @@ pub fn mtime_ms(meta: &fs::Metadata) -> i64 {
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0)
+}
+
+pub fn ctime_ms(meta: &fs::Metadata) -> i64 {
+    meta.created()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or_else(|| mtime_ms(meta))
 }
 
 fn io(e: std::io::Error) -> String {
@@ -174,7 +184,7 @@ impl Vault {
 
     /// Files of the folder `.notora/` (the app's own per-vault state), by whitelisted name.
     pub fn state_path(&self, name: &str) -> Result<PathBuf, String> {
-        const ALLOWED: &[&str] = &["settings.json", "workspace.json", "bookmarks.json", "types.json"];
+        const ALLOWED: &[&str] = &["settings.json", "workspace.json", "bookmarks.json", "types.json", "startpage.json", "stats.json"];
         if !ALLOWED.contains(&name) {
             return Err("invalid".into());
         }
@@ -207,7 +217,7 @@ impl Vault {
         let mut out = Vec::new();
         self.walk(&self.root, &mut |abs, meta| {
             if let Some(rel) = self.rel(abs) {
-                out.push(Entry { path: rel, dir: meta.is_dir(), size: if meta.is_dir() { 0 } else { meta.len() }, mtime: mtime_ms(meta) });
+                out.push(Entry { path: rel, dir: meta.is_dir(), size: if meta.is_dir() { 0 } else { meta.len() }, mtime: mtime_ms(meta), ctime: ctime_ms(meta) });
             }
         });
         out
@@ -302,7 +312,7 @@ impl Vault {
     pub fn stat(&self, rel: &str) -> Result<Entry, String> {
         let p = self.resolve(rel)?;
         let meta = fs::metadata(&p).map_err(io)?;
-        Ok(Entry { path: self.rel(&p).unwrap_or_default(), dir: meta.is_dir(), size: meta.len(), mtime: mtime_ms(&meta) })
+        Ok(Entry { path: self.rel(&p).unwrap_or_default(), dir: meta.is_dir(), size: meta.len(), mtime: mtime_ms(&meta), ctime: ctime_ms(&meta) })
     }
 
     /// Renames or moves a file or folder. The destination must not exist (a change of letter case is allowed).

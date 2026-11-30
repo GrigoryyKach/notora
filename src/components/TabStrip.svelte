@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from '../i18n/index.svelte';
-  import { basename, isMd, kindOf, stemOf } from '../lib/paths';
+  import { START_PATH, basename, isMd, kindOf, stemOf } from '../lib/paths';
   import { bridge } from '../state/bridge.svelte';
   import { docs } from '../state/docs.svelte';
   import * as ops from '../state/ops';
@@ -18,7 +18,8 @@
   let overIndex = $state<number | null>(null);
   let overSide = $state<'before' | 'after'>('before');
 
-  const labelOf = (p: string) => (isMd(p) ? stemOf(basename(p)) : basename(p));
+  const labelOf = (p: string) => (p === START_PATH ? t('start.tab') : isMd(p) || p.endsWith('.base') ? stemOf(basename(p)) : basename(p));
+  const iconOf = (p: string) => (p === START_PATH ? 'star' : p.endsWith('.base') ? 'list' : kindOf(p) === 'note' ? 'fileText' : kindOf(p) === 'image' ? 'image' : 'fileCode');
 
   function close(tab: TabState) {
     const path = tab.path;
@@ -154,7 +155,7 @@
         ondragend={dragEnd}
       >
         {#if tab.pinned}<span class="tab-pin"><Icon name="pin" size={11} /></span>{/if}
-        <span class="tab-icon"><Icon name={kindOf(tab.path) === 'note' ? 'fileText' : kindOf(tab.path) === 'image' ? 'image' : 'fileCode'} size={13} /></span>
+        <span class="tab-icon"><Icon name={iconOf(tab.path)} size={13} /></span>
         <span class="tab-name">{labelOf(tab.path)}</span>
         {#if flag.dirty}<span class="tab-dot" title={t('tabs.unsaved')}></span>{/if}
         {#if !tab.pinned}
@@ -163,7 +164,7 @@
       </div>
     {/each}
   </div>
-  {#if active}
+  {#if active && active.kind !== 'start'}
     <div class="view-actions">
       {#if active.kind === 'note'}
         <div class="mode-seg" role="group" aria-label={t('mode.label')}>

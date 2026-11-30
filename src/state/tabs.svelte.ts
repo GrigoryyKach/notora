@@ -40,7 +40,8 @@ export class TabsStore {
       return existing;
     }
     const cur = this.active;
-    if (!opts.newTab && cur && !cur.pinned) {
+    // The start page tab is never replaced by the file that is opened next to it.
+    if (!opts.newTab && cur && !cur.pinned && cur.kind !== 'start') {
       this.navigate(cur, path);
       return cur;
     }

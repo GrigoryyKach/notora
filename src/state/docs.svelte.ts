@@ -7,6 +7,7 @@
 import type { EditorState } from '@codemirror/state';
 import { api } from '../api';
 import { vault } from './vault.svelte';
+import { writing } from './stats.svelte';
 
 export interface Doc {
   path: string;
@@ -62,6 +63,7 @@ class DocsStore {
     const r = await api.read(path);
     const doc: Doc = { path, text: r.text, saved: r.text, mtime: r.mtime, state: null, timer: null, saving: false };
     this.map.set(path, doc);
+    writing.baseline(path, r.text);
     this.setFlag(path, { dirty: false, conflict: null, missing: false, error: null });
     return doc;
   }
@@ -105,6 +107,7 @@ class DocsStore {
     try {
       d.mtime = await api.write(path, text);
       d.saved = text;
+      writing.record(path, text);
       this.setFlag(path, { dirty: d.text !== d.saved, missing: false, error: null });
       if (d.text !== d.saved) this.schedule(d);
       return true;
@@ -129,6 +132,17 @@ class DocsStore {
     delete this.flags[path];
   }
 
+  /** Replaces the text from outside the editor (a ticked task in a query result): the editor reloads and the text is saved. */
+  setText(path: string, text: string) {
+    const d = this.map.get(path);
+    if (!d) return;
+    d.text = text;
+    d.state = null;
+    this.textTick++;
+    this.setFlag(path, { rev: this.flag(path).rev + 1, dirty: text !== d.saved });
+    if (text !== d.saved) this.schedule(d);
+  }
+
   rename(from: string, to: string) {
     const fix = (p: string) => (p === from ? to : p.startsWith(from + '/') ? to + p.slice(from.length) : p);
     for (const [p, d] of [...this.map]) {
@@ -137,6 +151,7 @@ class DocsStore {
       this.map.delete(p);
       d.path = np;
       this.map.set(np, d);
+      writing.rename(p, np);
       this.flags[np] = this.flags[p];
       delete this.flags[p];
     }

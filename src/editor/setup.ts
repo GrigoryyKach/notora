@@ -82,7 +82,7 @@ export interface CodeStateOptions {
 
 /** A code file: line numbers and the language chosen by the file name, loaded on demand. */
 export function codeState(o: CodeStateOptions): { state: EditorState; load: Promise<Extension | null> } {
-  const desc = LanguageDescription.matchFilename(languages, o.name);
+  const desc = LanguageDescription.matchFilename(languages, o.name.endsWith('.base') ? 'x.yaml' : o.name);
   const state = EditorState.create({
     doc: o.doc,
     extensions: [

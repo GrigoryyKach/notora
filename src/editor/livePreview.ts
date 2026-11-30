@@ -15,7 +15,7 @@ import { EditorState, Facet, Range, StateField, type Extension } from '@codemirr
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { parseWiki, previewEnv, type PreviewEnv } from './env';
 import {
-  BulletWidget, CalloutTitleWidget, CheckboxWidget, EmbedWidget, EmptyBlockWidget, ImageWidget, MathWidget, RuleWidget, TableWidget, toggleCalloutFold,
+  BulletWidget, CalloutTitleWidget, CheckboxWidget, EmbedWidget, EmptyBlockWidget, ImageWidget, InlineQueryWidget, MathWidget, QueryWidget, RuleWidget, TableWidget, toggleCalloutFold,
   calloutKind,
 } from './widgets';
 import { isImage } from '../lib/paths';
@@ -133,9 +133,16 @@ export function computeInline(state: EditorState, ranges: readonly { from: numbe
               if (!on(n.from)) hideRange(n.from, n.to);
             }
             return;
-          case 'InlineCode':
+          case 'InlineCode': {
+            const raw = doc.sliceString(n.from, n.to).replace(/^`+|`+$/g, '').trim();
+            if (/^\$?=\s/.test(raw) && !on(n.from)) {
+              if (raw.startsWith('$=')) out.push(Decoration.replace({ widget: new InlineQueryWidget('"DataviewJS is not supported"', env) }).range(n.from, n.to));
+              else out.push(Decoration.replace({ widget: new InlineQueryWidget(raw.slice(1).trim(), env) }).range(n.from, n.to));
+              return false;
+            }
             out.push(mark('cm-inline-code').range(n.from, n.to));
             return;
+          }
           case 'FencedCode': {
             const first = lineNo(n.from);
             const last = lineNo(n.to);
@@ -364,6 +371,19 @@ export function computeBlocks(state: EditorState): DecorationSet {
           const bodyFrom = doc.line(firstLine.number + 1).from;
           out.push(Decoration.replace({ block: true, widget: new EmptyBlockWidget() }).range(bodyFrom, lastLine.to));
         }
+        break;
+      }
+      case 'FencedCode': {
+        const info = n.node.getChild('CodeInfo');
+        const lang = info ? doc.sliceString(info.from, info.to).trim().toLowerCase() : '';
+        if (lang !== 'dataview' || editing(from, to)) break;
+        const firstLine = doc.lineAt(from);
+        const lastLine = doc.lineAt(to);
+        const closed = lastLine.number > firstLine.number && /^\s*(```|~~~)/.test(lastLine.text);
+        const bodyFrom = firstLine.to + 1;
+        const bodyTo = closed ? Math.max(bodyFrom, lastLine.from - 1) : to;
+        const source = bodyFrom <= bodyTo ? doc.sliceString(bodyFrom, bodyTo) : '';
+        out.push(Decoration.replace({ block: true, widget: new QueryWidget(source, env) }).range(from, to));
         break;
       }
       case 'Paragraph': {

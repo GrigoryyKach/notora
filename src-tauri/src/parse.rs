@@ -37,6 +37,8 @@ pub struct Heading {
 pub struct Task {
     pub line: usize,
     pub done: bool,
+    /// The character inside the brackets (` `, `x`, `/`, `-` ...).
+    pub status: char,
     pub text: String,
 }
 
@@ -50,6 +52,8 @@ pub struct Parsed {
     /// `^block-id` markers at the end of lines.
     pub blocks: Vec<String>,
     pub frontmatter: Option<Value>,
+    /// Inline fields: `key:: value` lines and `[key:: value]` brackets, as written.
+    pub fields: Vec<(String, String)>,
     pub aliases: Vec<String>,
     /// Number of words in the body (for the N2 start page).
     pub words: usize,
@@ -74,6 +78,14 @@ fn re_heading() -> &'static Regex {
 fn re_task() -> &'static Regex {
     static R: OnceLock<Regex> = OnceLock::new();
     R.get_or_init(|| Regex::new(r"^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s+(.*)$").unwrap())
+}
+fn re_field_line() -> &'static Regex {
+    static R: OnceLock<Regex> = OnceLock::new();
+    R.get_or_init(|| Regex::new(r"^\s*(?:(?:[-*+]|\d+[.)])\s+(?:\[.\]\s+)?)?([\p{L}\p{N}_][\p{L}\p{N}_ \-/]*?)::\s*(\S.*?)\s*$").unwrap())
+}
+fn re_field_inline() -> &'static Regex {
+    static R: OnceLock<Regex> = OnceLock::new();
+    R.get_or_init(|| Regex::new(r"[\[(]([\p{L}\p{N}_\-]+)::\s*([^\])]*)[\])]").unwrap())
 }
 fn re_block() -> &'static Regex {
     static R: OnceLock<Regex> = OnceLock::new();
@@ -333,7 +345,20 @@ pub fn parse(text: &str) -> Parsed {
             p.headings.push(Heading { level: c[1].len() as u8, text: c[2].trim().to_string(), line: ln });
         }
         if let Some(c) = re_task().captures(line) {
-            p.tasks.push(Task { line: ln, done: &c[1] != " ", text: c[2].trim().to_string() });
+            p.tasks.push(Task { line: ln, done: &c[1] != " ", status: c[1].chars().next().unwrap_or(' '), text: c[2].trim().to_string() });
+        }
+        if line.contains("::") {
+            let masked = mask_inline_code(line);
+            let mut found_inline = false;
+            for c in re_field_inline().captures_iter(&masked) {
+                found_inline = true;
+                p.fields.push((c[1].to_string(), c[2].trim().to_string()));
+            }
+            if !found_inline {
+                if let Some(c) = re_field_line().captures(&masked) {
+                    p.fields.push((c[1].trim().to_string(), c[2].trim().to_string()));
+                }
+            }
         }
         if let Some(c) = re_block().captures(line) {
             p.blocks.push(c[1].to_string());

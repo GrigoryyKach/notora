@@ -122,7 +122,7 @@ describe('file tree', () => {
     expect(items.map((i) => i.label)).toEqual([
       'New note', 'New folder', 'New canvas', 'New code file', 'New board', 'New base', 'Make a copy', 'Move folder to…', 'Search in folder', 'Add to bookmarks', 'Show in system explorer', 'Rename', 'Delete',
     ]);
-    expect(items.filter((i) => i.disabled).map((i) => i.label)).toEqual(['New canvas', 'New board', 'New base']);
+    expect(items.filter((i) => i.disabled).map((i) => i.label)).toEqual(['New canvas', 'New board']);
   });
 });
 
@@ -232,7 +232,7 @@ describe('properties editor', () => {
     const input = target.querySelector<HTMLInputElement>('.chip-input')!;
     input.value = 'b';
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    expect(changes[0].insert).toContain('tags: [ a, b ]');
+    expect(changes[0].insert).toContain('tags: [a, b]');
     target.querySelector<HTMLButtonElement>('.pill-x')!.click();
     expect(changes[1].insert).not.toContain('tags: [ a');
   });
