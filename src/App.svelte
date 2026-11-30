@@ -133,10 +133,14 @@
       unlisten.push(
         await win.onCloseRequested(async (e) => {
           e.preventDefault();
-          await docs.saveAll();
-          await ws.saveNow();
-          await saveConfigNow();
-          await win.destroy();
+          // Save first, but never let a failing or slow save keep the window open.
+          const flush = Promise.all([docs.saveAll(), ws.saveNow(), saveConfigNow()]).catch(() => undefined);
+          await Promise.race([flush, new Promise((r) => setTimeout(r, 3000))]);
+          try {
+            await win.destroy();
+          } catch {
+            await api.exit();
+          }
         }),
       );
       const handled = await runDevArgs(init.args);

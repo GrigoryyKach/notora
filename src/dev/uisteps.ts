@@ -56,6 +56,28 @@ export async function uiSteps(check: Check, expect: (c: unknown, m: string) => v
     await wait(200);
   });
 
+  await check('a click in the empty space below the text puts the cursor at the end', async () => {
+    const view = bridge.handle!.view;
+    view.dispatch({ selection: { anchor: 0 } });
+    const sc = q<HTMLElement>('.note-scroll')!;
+    for (let i = 0; i < 8 && view.contentDOM.getBoundingClientRect().bottom > window.innerHeight; i++) {
+      sc.scrollTop = sc.scrollHeight;
+      await wait(300);
+    }
+    const rect = view.contentDOM.getBoundingClientRect();
+    const y = Math.min(rect.bottom - 20, window.innerHeight - 30);
+    const x = rect.left + 40;
+    const el = document.elementFromPoint(x, y);
+    expect(el && view.dom.contains(el), `the point below the text is not inside the editor (${el?.className})`);
+    el!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y, detail: 1 }));
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0, clientX: x, clientY: y }));
+    await wait(200);
+    sc.scrollTop = 0;
+    expect(view.state.selection.main.head === view.state.doc.length, `cursor at ${view.state.selection.main.head} of ${view.state.doc.length}; posAt ${view.posAtCoords({ x, y }, false)}; target ${el!.className} y=${y} content ${Math.round(rect.top)}..${Math.round(rect.bottom)} scroll ${sc.scrollTop}/${sc.scrollHeight}`);
+    view.dispatch({ selection: { anchor: 0 } });
+    sc.scrollTop = 0;
+  });
+
   await check('the cursor line shows its syntax', async () => {
     const view = bridge.handle!.view;
     const doc = view.state.doc.toString();

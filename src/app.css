@@ -120,7 +120,7 @@ button { cursor: pointer; }
 /* ───── editor pane ───── */
 .editor-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .note-scroll { flex: 1; overflow: auto; min-height: 0; }
-.note-col { max-width: var(--editor-width); margin: 0 auto; padding: 28px 40px 45vh; }
+.note-col { max-width: var(--editor-width); margin: 0 auto; padding: 28px 40px 0; }
 .title-wrap { position: relative; margin-bottom: 8px; }
 .note-title { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); padding: 0; margin: 0; font-family: var(--editor-font, var(--font)); font-size: calc(var(--editor-size) * 2); line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; border-radius: var(--r-xs); }
 .note-title:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }

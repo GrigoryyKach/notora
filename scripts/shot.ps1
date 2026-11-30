@@ -20,6 +20,7 @@ public class NWin {
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
   [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool repaint);
@@ -63,6 +64,8 @@ try {
   # The window is looked up by the id of the process started above, so no other window is touched.
   [void][NWin]::MoveWindow($h, 40, 40, $Width, $Height, $true)
   [void][NWin]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x0013)
+  # Our own window, found by process id above: bring it forward so popups that close on blur stay open.
+  [void][NWin]::SetForegroundWindow($h)
   Start-Sleep -Seconds $Wait
   $r = New-Object NWin+RECT
   # The visible frame, without the invisible resize border that Windows adds around a window.

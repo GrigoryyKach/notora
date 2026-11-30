@@ -23,6 +23,7 @@ import { vault } from '../state/vault.svelte';
 import { ws } from '../state/workspace.svelte';
 import type { ThemeChoice, ViewMode } from '../types';
 
+const NL = String.fromCharCode(10);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function runDevArgs(args: string[]): Promise<boolean> {
@@ -101,6 +102,17 @@ async function shot(name: string) {
   } else if (name === 'switcher') {
     const { quickSwitcher } = await import('../state/commands');
     void quickSwitcher();
+  } else if (name === 'complete') {
+    for (let i = 0; i < 30 && !bridge.handle; i++) await wait(100);
+    const v = bridge.handle?.view;
+    if (v) {
+      const end = v.state.doc.length;
+      v.dispatch({ changes: { from: end, insert: NL + NL + '[[' }, selection: { anchor: end + 4 }, scrollIntoView: true });
+      await wait(300);
+      const { startCompletion } = await import('@codemirror/autocomplete');
+      v.focus();
+      startCompletion(v);
+    }
   } else if (name === 'hotkeys') {
     ui.settingsTab = 'hotkeys';
     ui.settingsOpen = true;
