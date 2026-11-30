@@ -60,6 +60,10 @@ class UiStore {
   treeFocused = $state(false);
   /** The row the keyboard is on in the file tree. It can be a folder; the selection never is. */
   treeCursor = $state<string | null>(null);
+  /** A tab that is being dragged: panes show where it can be dropped. */
+  /** The PDF export options dialog, while it is open. */
+  pdfDialog = $state<{ path: string; initial: import('./pdfExport').PdfSettings; resolve: (v: import('./pdfExport').PdfSettings | null) => void } | null>(null);
+  dragTab = $state<{ leafId: string; tabId: string; path: string } | null>(null);
   /** A hotkey is being recorded in Settings: the global handler stays out of the way. */
   recording = $state(false);
   dropTarget = $state<string | null>(null);

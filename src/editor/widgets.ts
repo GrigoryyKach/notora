@@ -338,6 +338,31 @@ export function envOf(view: EditorView): PreviewEnv {
   return view.state.facet(previewEnv);
 }
 
+// ───────────── Mermaid ─────────────
+
+/** A ```mermaid block drawn as its diagram. The cursor inside the block shows the code instead. */
+export class MermaidWidget extends WidgetType {
+  constructor(
+    readonly source: string,
+    readonly env: PreviewEnv,
+  ) {
+    super();
+  }
+  eq(o: MermaidWidget) {
+    return o.source === this.source;
+  }
+  toDOM() {
+    const host = document.createElement('div');
+    host.className = 'cm-mermaid';
+    host.textContent = '…';
+    this.env.renderMermaid(host, this.source);
+    return host;
+  }
+  ignoreEvent() {
+    return false;
+  }
+}
+
 // ───────────── Dataview ─────────────
 
 /** A ```dataview block drawn as its result. It runs again when files it read from change. */

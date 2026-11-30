@@ -8,6 +8,8 @@ use std::sync::OnceLock;
 const MONTHS_EN: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MONTHS_RU: [&str; 12] = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
 const MONTHS_UK: [&str; 12] = ["січень", "лютий", "березень", "квітень", "травень", "червень", "липень", "серпень", "вересень", "жовтень", "листопад", "грудень"];
+const MONTHS_RU_GEN: [&str; 12] = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+const MONTHS_UK_GEN: [&str; 12] = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
 const DAYS_EN: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAYS_RU: [&str; 7] = ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"];
 const DAYS_UK: [&str; 7] = ["неділя", "понеділок", "вівторок", "середа", "четвер", "п'ятниця", "субота"];
@@ -16,6 +18,15 @@ fn month_name(lang: &str, m0: usize) -> &'static str {
     match lang {
         "ru" => MONTHS_RU[m0],
         "uk" => MONTHS_UK[m0],
+        _ => MONTHS_EN[m0],
+    }
+}
+
+/// The month as it stands after a day number ("30 ноября"): the genitive in Russian and Ukrainian.
+fn month_name_after_day(lang: &str, m0: usize) -> &'static str {
+    match lang {
+        "ru" => MONTHS_RU_GEN[m0],
+        "uk" => MONTHS_UK_GEN[m0],
         _ => MONTHS_EN[m0],
     }
 }
@@ -54,9 +65,11 @@ pub fn format_moment(fmt: &str, dt: &NaiveDateTime, lang: &str) -> String {
     let chars: Vec<char> = fmt.chars().collect();
     let mut out = String::new();
     let mut i = 0;
+    // True right after a day number and the spaces or [text] that follow it: a month there is in the genitive.
+    let mut after_day = false;
     let starts = |i: usize, s: &str| -> bool { s.chars().enumerate().all(|(k, c)| chars.get(i + k) == Some(&c)) };
     let tokens = [
-        "YYYY", "MMMM", "DDDD", "dddd", "SSS", "MMM", "DDD", "ddd", "YY", "MM", "DD", "Do", "dd", "HH", "hh", "mm", "ss", "WW", "M", "D", "d", "H", "h", "m", "s", "A", "a", "W", "Q", "X", "x",
+        "YYYY", "gggg", "GGGG", "MMMM", "DDDD", "dddd", "SSS", "MMM", "DDD", "ddd", "YY", "gg", "GG", "MM", "DD", "Do", "dd", "HH", "hh", "mm", "ss", "WW", "ww", "M", "D", "d", "H", "h", "m", "s", "A", "a", "W", "w", "Q", "X", "x",
     ];
     while i < chars.len() {
         if chars[i] == '[' {
@@ -72,17 +85,22 @@ pub fn format_moment(fmt: &str, dt: &NaiveDateTime, lang: &str) -> String {
             continue;
         }
         let Some(tok) = tokens.iter().find(|t| starts(i, t)) else {
+            if !chars[i].is_whitespace() {
+                after_day = false;
+            }
             out.push(chars[i]);
             i += 1;
             continue;
         };
+        let was_after_day = after_day;
+        after_day = matches!(*tok, "D" | "DD" | "Do");
         let wd = dt.weekday().num_days_from_sunday() as usize;
         let h12 = if dt.hour() % 12 == 0 { 12 } else { dt.hour() % 12 };
         match *tok {
             "YYYY" => out.push_str(&format!("{:04}", dt.year())),
             "YY" => out.push_str(&format!("{:02}", dt.year().rem_euclid(100))),
-            "MMMM" => out.push_str(month_name(lang, dt.month0() as usize)),
-            "MMM" => out.push_str(&short(month_name(lang, dt.month0() as usize), 3)),
+            "MMMM" => out.push_str(if was_after_day { month_name_after_day(lang, dt.month0() as usize) } else { month_name(lang, dt.month0() as usize) }),
+            "MMM" => out.push_str(&short(if was_after_day { month_name_after_day(lang, dt.month0() as usize) } else { month_name(lang, dt.month0() as usize) }, 3)),
             "MM" => out.push_str(&format!("{:02}", dt.month())),
             "M" => out.push_str(&dt.month().to_string()),
             "DDDD" => out.push_str(&format!("{:03}", dt.ordinal())),
@@ -106,7 +124,10 @@ pub fn format_moment(fmt: &str, dt: &NaiveDateTime, lang: &str) -> String {
             "A" => out.push_str(if dt.hour() < 12 { "AM" } else { "PM" }),
             "a" => out.push_str(if dt.hour() < 12 { "am" } else { "pm" }),
             "WW" => out.push_str(&format!("{:02}", dt.iso_week().week())),
-            "W" => out.push_str(&dt.iso_week().week().to_string()),
+            "W" | "w" => out.push_str(&dt.iso_week().week().to_string()),
+            "ww" => out.push_str(&format!("{:02}", dt.iso_week().week())),
+            "gggg" | "GGGG" => out.push_str(&format!("{:04}", dt.iso_week().year())),
+            "gg" | "GG" => out.push_str(&format!("{:02}", dt.iso_week().year().rem_euclid(100))),
             "Q" => out.push_str(&(dt.month0() / 3 + 1).to_string()),
             "X" => out.push_str(&dt.and_utc().timestamp().to_string()),
             "x" => out.push_str(&dt.and_utc().timestamp_millis().to_string()),

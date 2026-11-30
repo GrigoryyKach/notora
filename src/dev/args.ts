@@ -64,6 +64,8 @@ export async function runDevArgs(args: string[]): Promise<boolean> {
   const shotName = get('--shot');
   if (shotName) setTimeout(() => void shots(shotName), 1500);
   if (args.includes('--selftest')) setTimeout(() => void import('./selftest').then((m) => m.runSelfTest()), 1500);
+  if (args.includes('--pdf-test')) setTimeout(() => void import('./pdftest').then((m) => m.pdfTest(get('--pdf-test') ?? 'Welcome.md')), 1500);
+  if (args.includes('--selftest-n4')) setTimeout(() => void import('./selftest').then((m) => m.runSelfTest('n4')), 1500);
   if (args.includes('--bench-n3')) setTimeout(() => void import('./benchn3').then((m) => m.benchN3()), 1500);
   if (args.includes('--bench-n2')) setTimeout(() => void import('./benchn2').then((m) => m.benchN2()), 1500);
   const bench = get('--bench');
@@ -127,6 +129,36 @@ async function shot(name: string) {
       el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, clientX: r.left + 20, clientY: r.top + 10, pointerId: 1 }));
       window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, clientX: r.left + 20, clientY: r.top + 10, pointerId: 1 }));
     }
+  } else if (name === 'calendar') {
+    ws.rightOpen = true;
+    ws.rightTab = 'calendar';
+  } else if (name === 'split3') {
+    // Three panes: the note on the left, two more on the right (one above the other).
+    for (let i = 0; i < 40 && !bridge.handle; i++) await wait(100);
+    ws.openSplit('Projects/Notora roadmap.md', 'right');
+    await wait(400);
+    ws.openSplit('Cooking/Pasta.md', 'below');
+  } else if (name === 'find') {
+    for (let i = 0; i < 40 && !bridge.handle; i++) await wait(100);
+    const h = bridge.handle;
+    if (h) {
+      const { openSearchPanel } = await import('@codemirror/search');
+      openSearchPanel(h.view);
+      await wait(300);
+      const f = document.querySelector<HTMLInputElement>('.cm-find input[name=search]');
+      if (f) {
+        f.value = 'note';
+        f.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      const rep = document.querySelector<HTMLInputElement>('.cm-find input[name=replace]');
+      if (rep) {
+        rep.value = 'page';
+        rep.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      document.querySelectorAll<HTMLButtonElement>('.cm-find .find-btn.toggle')[2]?.click();
+    }
+  } else if (name === 'pdf-dialog') {
+    void ops.exportPdf('Welcome.md');
   } else if (name === 'cards') {
     for (let i = 0; i < 40 && !document.querySelector('.base-bar [role=tab]'); i++) await wait(100);
     document.querySelectorAll<HTMLButtonElement>('.base-bar [role=tab]')[1]?.click();

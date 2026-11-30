@@ -8,6 +8,13 @@ function pump() {
   if (queue.length) requestAnimationFrame(pump);
   else pumping = false;
 }
+/** The drawn markup of cards by (note, text): a card that has been drawn once is shown from here, without an editor. */
+const snapshots = new Map<string, string>();
+function remember(key: string, html: string) {
+  snapshots.delete(key);
+  snapshots.set(key, html);
+  if (snapshots.size > 400) snapshots.delete(snapshots.keys().next().value as string);
+}
 function later(fn: () => void) {
   queue.push(fn);
   if (!pumping) {
@@ -54,10 +61,19 @@ function later(fn: () => void) {
     let cleanup: (() => void) | null = null;
     let dead = false;
     let ticket = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const draw = (t: string) => {
       const mine = ++ticket;
+      if (timer) clearTimeout(timer);
       cleanup?.();
       cleanup = null;
+      const key = path + '|' + t;
+      const have = snapshots.get(key);
+      if (have !== undefined) {
+        el.classList.remove('plain');
+        el.innerHTML = have;
+        return;
+      }
       el.textContent = t.slice(0, 600);
       el.classList.add('plain');
       later(() => {
@@ -65,6 +81,16 @@ function later(fn: () => void) {
         el.replaceChildren();
         el.classList.remove('plain');
         cleanup = mountReader(el, t, env());
+        // Once everything in it has settled the editor is thrown away and the card keeps the drawn markup: a crowded board
+        // then holds plain DOM, not hundreds of editors.
+        timer = setTimeout(() => {
+          if (dead || mine !== ticket || !cleanup) return;
+          const html = el.innerHTML;
+          cleanup();
+          cleanup = null;
+          el.innerHTML = html;
+          remember(key, html);
+        }, /!\[\[|```|\$\$/.test(t) ? 1500 : 350);
       });
     };
     draw(text);
@@ -72,9 +98,19 @@ function later(fn: () => void) {
       update: (next: string) => draw(next),
       destroy() {
         dead = true;
+        if (timer) clearTimeout(timer);
         cleanup?.();
       },
     };
+  }
+
+  /** A click on a link in a card that is drawn as plain markup. */
+  function openFromCard(e: MouseEvent) {
+    const a = (e.target as HTMLElement).closest<HTMLElement>('[data-link]');
+    if (!a) return;
+    e.preventDefault();
+    e.stopPropagation();
+    env().openLink(a.dataset.link ?? '', a.dataset.anchor ?? null, e.ctrlKey || e.metaKey);
   }
 
   // ───────────── file nodes ─────────────
@@ -205,7 +241,8 @@ function later(fn: () => void) {
     {#if editing}
       <div class="bnode-edit" bind:this={host} onpointerdown={(e) => e.stopPropagation()}></div>
     {:else}
-      <div class="bnode-body bnode-md" use:md={String(node.text ?? '')}></div>
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div class="bnode-body bnode-md" use:md={String(node.text ?? '')} onclick={openFromCard}></div>
     {/if}
   {:else if node.type === 'file'}
     <div class="bnode-head"><Icon name={isImage(file) ? 'image' : isMd(file) ? 'fileText' : 'file'} size={13} /><span>{labelOf(basename(file))}{node.subpath ? ` ${node.subpath}` : ''}</span></div>
@@ -215,7 +252,8 @@ function later(fn: () => void) {
       {:else if isImage(file)}
         {#if fileImg}<img class="bnode-img" src={fileImg} alt={basename(file)} draggable="false" />{/if}
       {:else if isMd(file)}
-        {#if fileText !== null}<div class="bnode-md" use:md={fileText}></div>{/if}
+        {#if fileText !== null}<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+        <div class="bnode-md" use:md={fileText} onclick={openFromCard}></div>{/if}
       {:else}
         <div class="bnode-placeholder"><Icon name="file" size={28} /><div>{extOf(file) === 'pdf' ? t('board.pdf') : basename(file)}</div></div>
       {/if}

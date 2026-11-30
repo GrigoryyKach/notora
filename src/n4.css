@@ -1,0 +1,4 @@
+/* Notora N4 touches: split panes, narrow panel tabs. */
+::-webkit-scrollbar-corner { background: transparent; }
+.right-panel .panel-tabs .ptab:not(.narrow) { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.right-panel .panel-tabs .ptab.narrow { flex: none; }

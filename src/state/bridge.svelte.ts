@@ -4,6 +4,8 @@
 import type { EditorView } from '@codemirror/view';
 
 export interface EditorHandle {
+  /** The pane that shows this editor. */
+  paneId: string;
   view: EditorView;
   path: string;
   kind: 'note' | 'code';
@@ -13,19 +15,35 @@ export interface EditorHandle {
   addProperty(): void;
 }
 
-let current: EditorHandle | null = null;
+// One handle per pane; the commands act on the one of the active pane.
+const handles = new Map<string, EditorHandle>();
+let last: EditorHandle | null = null;
+let activeId: () => string = () => '';
+
+/** The workspace tells the bridge which pane is active. */
+export function bindActivePane(f: () => string) {
+  activeId = f;
+}
 
 export const bridge = {
   get handle(): EditorHandle | null {
-    return current;
+    return handles.get(activeId()) ?? last;
   },
   set(h: EditorHandle | null) {
-    current = h;
+    if (!h) return;
+    handles.set(h.paneId, h);
+    last = h;
+  },
+  /** An editor went away. */
+  clear(view: EditorView) {
+    for (const [k, v] of handles) if (v.view === view) handles.delete(k);
+    if (last?.view === view) last = [...handles.values()].pop() ?? null;
   },
   /** Runs `fn` on the active editor; false when there is none. */
   run(fn: (h: EditorHandle) => void): boolean {
-    if (!current) return false;
-    fn(current);
+    const h = this.handle;
+    if (!h) return false;
+    fn(h);
     return true;
   },
 };

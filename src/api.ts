@@ -8,9 +8,19 @@ import type {
   TagCount, TrashMode, UpdatePhase, VaultInfo, QueryOut, BaseOut, StartStats,
 } from './types';
 
+export interface PdfOptions {
+  widthIn: number;
+  heightIn: number;
+  /** Top, right, bottom, left in inches. */
+  marginsIn: [number, number, number, number];
+  scale: number;
+}
+
 export const REPO = 'GrigoryyKach/notora';
 
 export interface DailyArgs {
+  /** `YYYY-MM-DD` of the day; today when missing. */
+  date?: string;
   folder: string;
   format: string;
   template: string;
@@ -63,6 +73,12 @@ export const api = {
   templateInsert: (template: string, noteText: string, title: string, dateFormat: string, timeFormat: string, lang: string) =>
     invoke<Inserted>('template_insert', { template, noteText, title, args: { dateFormat, timeFormat, lang } }),
   dailyOpen: (args: DailyArgs) => invoke<{ path: string; created: boolean }>('daily_open', { args }),
+  formatDates: (format: string, lang: string, dates: string[]) => invoke<string[]>('format_dates', { format, lang, dates }),
+  vaultCurrent: () => invoke<VaultInfo | null>('vault_current'),
+  openWindow: (open: string | null, probe = false) => invoke<string>('open_window', { open, probe }),
+  windowCount: () => invoke<number>('window_count'),
+  pdfExport: (path: string, opts: PdfOptions) => invoke<void>('pdf_export', { path, opts }),
+  pdfInfo: (path: string) => invoke<{ pages: number; bytes: number; text: string }>('pdf_info', { path }),
   formatDate: (format: string, lang: string) => invoke<string>('format_date', { format, lang }),
 
   dqlRun: (query: string, thisPath: string) => invoke<QueryOut>('dql_run', { query, this: thisPath }),

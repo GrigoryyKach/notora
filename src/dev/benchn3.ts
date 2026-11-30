@@ -69,6 +69,8 @@ export async function benchN3() {
     const readZoom = () => document.querySelector('.bzoom')?.textContent ?? '';
 
     // Everything in view (zoomed out: plain boxes).
+    const heap = () => Math.round(((performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576);
+    out.heapOpenMB = heap();
     out.fitZoom = readZoom();
     out.fitDomCards = document.querySelectorAll('.bnode').length;
     out.panFit = stat(await pan(150));
@@ -79,9 +81,12 @@ export async function benchN3() {
       await wait(30);
     }
     await wait(800);
+    out.heapMidMB = heap();
     out.midZoom = readZoom();
     out.midDomCards = document.querySelectorAll('.bnode').length;
     out.panMid = stat(await pan(150));
+    out.heapEndMB = heap();
+    out.domNodes = document.querySelectorAll('*').length;
   } catch (e) {
     out.error = String(e instanceof Error ? e.message : e);
   }

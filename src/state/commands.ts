@@ -61,7 +61,7 @@ export function closeActiveTab() {
   if (!tab) return;
   const path = tab.path;
   if (!ws.tabs.close(tab.id, true)) return;
-  if (!ws.tabs.find(path)) void docs.release(path);
+  if (!ws.hasPath(path)) void docs.release(path);
 }
 
 export async function quickSwitcher() {
@@ -122,6 +122,10 @@ export const commands: Command[] = [
   { id: 'file.today', name: 'cmd.today', keys: ['Ctrl+Alt+D'], global: true, needsVault: true, run: ops.openDaily },
   { id: 'file.newNote', name: 'cmd.newNote', keys: ['Ctrl+N'], global: true, needsVault: true, run: () => void ops.newNote() },
   { id: 'file.newFolder', name: 'cmd.newFolder', keys: [], needsVault: true, run: () => void ops.newFolder() },
+  { id: 'view.openRight', name: 'cmd.openRight', keys: [], needsVault: true, run: () => void (ws.tabs.active && ws.openSplit(ws.tabs.active.path, 'right')) },
+  { id: 'view.openBelow', name: 'cmd.openBelow', keys: [], needsVault: true, run: () => void (ws.tabs.active && ws.openSplit(ws.tabs.active.path, 'below')) },
+  { id: 'window.new', name: 'cmd.newWindow', keys: [], needsVault: true, run: () => void ops.openWindow(ws.tabs.active?.path) },
+  { id: 'file.exportPdf', name: 'cmd.exportPdf', keys: [], needsNote: true, run: () => void ops.exportPdf() },
   { id: 'file.newCanvas', name: 'cmd.newCanvas', keys: [], needsVault: true, run: () => void ops.newCanvas() },
   { id: 'file.newBoard', name: 'cmd.newBoard', keys: [], needsVault: true, run: () => void ops.newBoard() },
   { id: 'file.newCode', name: 'cmd.newCode', keys: [], needsVault: true, run: () => void ops.newCodeFile() },
@@ -225,6 +229,7 @@ export const commands: Command[] = [
   { id: 'view.bookmarks', name: 'cmd.showBookmarks', keys: [], needsVault: true, run: () => void ((ws.leftOpen = true), (ws.leftTab = 'bookmarks'), (ui.searchOpen = false)) },
   { id: 'view.outline', name: 'cmd.showOutline', keys: [], needsVault: true, run: () => void ((ws.rightOpen = true), (ws.rightTab = 'outline')) },
   { id: 'view.backlinks', name: 'cmd.showBacklinks', keys: [], needsVault: true, run: () => void ((ws.rightOpen = true), (ws.rightTab = 'backlinks')) },
+  { id: 'view.calendar', name: 'cmd.showCalendar', keys: [], needsVault: true, run: () => void ((ws.rightOpen = true), (ws.rightTab = 'calendar')) },
   { id: 'view.tags', name: 'cmd.showTags', keys: [], needsVault: true, run: () => void ((ws.rightOpen = true), (ws.rightTab = 'tags')) },
   { id: 'view.toggleReading', name: 'cmd.toggleReading', keys: ['Ctrl+E'], needsNote: true, global: true, run: toggleReading },
   { id: 'view.cycleMode', name: 'cmd.cycleMode', keys: [], needsNote: true, run: cycleMode },

@@ -62,6 +62,11 @@
     { id: 'dailyFolder', tab: 'daily', control: 'text', scope: 'vault', key: 'dailyFolder', placeholder: 'Daily' },
     { id: 'dailyFormat', tab: 'daily', control: 'date-format', scope: 'vault', key: 'dailyFormat', placeholder: 'YYYY-MM-DD' },
     { id: 'dailyTemplate', tab: 'daily', control: 'text', scope: 'vault', key: 'dailyTemplate', placeholder: 'Templates/Daily.md' },
+    { id: 'weeklyFolder', tab: 'daily', control: 'text', scope: 'vault', key: 'weeklyFolder', placeholder: 'Weekly' },
+    { id: 'weeklyFormat', tab: 'daily', control: 'date-format', scope: 'vault', key: 'weeklyFormat', placeholder: 'gggg-[W]ww' },
+    { id: 'weeklyTemplate', tab: 'daily', control: 'text', scope: 'vault', key: 'weeklyTemplate', placeholder: 'Templates/Weekly.md' },
+    { id: 'weekStart', tab: 'daily', control: 'select', scope: 'vault', key: 'weekStart', options: [{ value: 'monday', label: 'weekstart.monday' }, { value: 'sunday', label: 'weekstart.sunday' }] },
+    { id: 'calendarModified', tab: 'daily', control: 'toggle', scope: 'vault', key: 'calendarModified' },
 
     { id: 'startOnOpen', tab: 'start', control: 'toggle', scope: 'vault', key: 'startOnOpen' },
 

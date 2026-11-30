@@ -178,6 +178,13 @@ export interface VaultSettings {
   boardSnap: boolean;
   /** Board: colour of new cards, `''` for none or a preset `1` to `6`. */
   boardDefaultColor: string;
+  /** First day of the week in the calendar. */
+  weekStart: 'monday' | 'sunday';
+  weeklyFormat: string;
+  weeklyFolder: string;
+  weeklyTemplate: string;
+  /** A second, muted dot on days when a note was changed. */
+  calendarModified: boolean;
 }
 
 export interface Bookmark {
@@ -212,12 +219,15 @@ export interface TabState {
 export interface WorkspaceState {
   tabs: TabState[];
   active: string | null;
+  /** The split-view tree (see `state/panes.svelte.ts`). */
+  layout?: unknown;
+  activeLeaf?: string;
   leftOpen: boolean;
   rightOpen: boolean;
   leftWidth: number;
   rightWidth: number;
   leftTab: 'files' | 'bookmarks';
-  rightTab: 'outline' | 'backlinks' | 'tags';
+  rightTab: 'outline' | 'backlinks' | 'tags' | 'calendar';
   expanded: string[];
 }
 

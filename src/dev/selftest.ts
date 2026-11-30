@@ -7,6 +7,7 @@ import { uiSteps } from './uisteps';
 import { uiSteps2 } from './uisteps2';
 import { uiSteps3 } from './uisteps3';
 import { uiSteps4 } from './uisteps4';
+import { uiSteps5 } from './uisteps5';
 import * as ops from '../state/ops';
 import { vault } from '../state/vault.svelte';
 import { ui } from '../state/ui.svelte';
@@ -20,9 +21,11 @@ interface Step {
   detail?: string;
 }
 
-export async function runSelfTest(): Promise<void> {
+export async function runSelfTest(only?: string): Promise<void> {
   const steps: Step[] = [];
   const check = async (name: string, fn: () => Promise<void> | void) => {
+    // Where the run is, so that a step that never ends can be named from the outside.
+    void api.writeReport('selftest-progress.json', JSON.stringify({ running: name, done: steps.length, failed: steps.filter((x) => !x.ok).map((x) => x.name + ': ' + x.detail) })).catch(() => undefined);
     try {
       await fn();
       steps.push({ name, ok: true });
@@ -43,6 +46,8 @@ export async function runSelfTest(): Promise<void> {
     throw new Error(`expected ${code}, but it succeeded`);
   };
 
+  for (let i = 0; i < 50 && !vault.stats; i++) await wait(100);
+  if (only !== 'n4') {
   await check('the vault is open and listed', () => {
     expect(vault.info, 'no vault');
     expect(vault.files.includes('Welcome.md'), 'Welcome.md missing');
@@ -144,6 +149,8 @@ export async function runSelfTest(): Promise<void> {
   await uiSteps2(check, expect);
   await uiSteps3(check, expect);
   await uiSteps4(check, expect);
+  }
+  await uiSteps5(check, expect);
 
   await api.writeReport('selftest.json', JSON.stringify({ ok: steps.every((s) => s.ok), steps }, null, 2));
 }

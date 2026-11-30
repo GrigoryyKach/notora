@@ -3,7 +3,7 @@
 A fast Markdown workspace, part of the NIMVORO utility suite. Notes are plain `.md` files in a folder you choose (a "vault"). Notora opens an existing Obsidian vault too and never changes its `.obsidian` folder.
 Tauri 2: a Rust core (files, index, search, link updates, watcher) and a Svelte 5 + CodeMirror 6 interface on the system web view. One executable, no telemetry, fully offline.
 
-This is **stage N3** (0.3.0): the core (N1), a built-in Dataview, Bases and a start page (N2), and now drawing canvases (Excalidraw) and boards (JSON Canvas). Later stages add a calendar, PDF export, split view and new windows (N4), and backup to your own Google Drive (N5); their entries are already in the menus, disabled and marked "Coming soon".
+This is **stage N4** (0.4.0): the core (N1), Dataview, Bases and a start page (N2), canvases and boards (N3), and now a calendar, export to PDF, split view, new windows, Mermaid diagrams and a better find and replace. The last stage adds backup to your own Google Drive (N5); its entry is already in Settings, disabled and marked "Coming soon".
 
 ## Platforms
 
@@ -32,11 +32,11 @@ Theme: System (default), Light or Dark.
 
 ### Editor
 - **Three modes per tab**, switched at the top right: *Reading* (rendered, read-only), *Live preview* (syntax hidden except on the line the cursor is on) and *Source*. The default is a setting.
-- **Obsidian syntax:** CommonMark and GFM (tables, task lists, strikethrough, autolinks), `[[wiki links]]` with aliases, `#headings` and `#^blocks`, `![[embeds]]` of notes and images (`|300` sets the width), `#tags` (nested `#a/b`), `==highlight==`, `%%comments%%`, callouts (`> [!note] Title`, foldable with `+` and `-`), footnotes, math (`$…$`, `$$…$$`, KaTeX), code blocks with syntax highlighting, frontmatter. Mermaid diagrams wait for N4.
+- **Obsidian syntax:** CommonMark and GFM (tables, task lists, strikethrough, autolinks), `[[wiki links]]` with aliases, `#headings` and `#^blocks`, `![[embeds]]` of notes and images (`|300` sets the width), `#tags` (nested `#a/b`), `==highlight==`, `%%comments%%`, callouts (`> [!note] Title`, foldable with `+` and `-`), footnotes, math (`$…$`, `$$…$$`, KaTeX), code blocks with syntax highlighting, frontmatter. ```mermaid blocks are drawn as diagrams (see below).
 - **Links:** click opens, Ctrl+click opens in a new tab, a missing note shows as unresolved and a click creates it (folder in Settings). Typing `[[` completes notes, aliases, headings (`[[Note#`) and blocks (`[[Note#^`); typing `#` completes tags. Ctrl-hover shows a preview.
 - **Properties:** an editable table above the note for the frontmatter, with types text, list, number, checkbox, date, datetime, tags and aliases. A type is remembered vault-wide per property name. Comments and key order in the YAML are kept. Source mode shows the raw YAML.
 - **The big title** is the file name; click to rename. Renaming updates every link in the vault (aliases, headings, blocks and embeds stay intact) after a confirmation that shows the count. Invalid characters are refused with a hint.
-- **The ⋯ menu:** open in new tab, rename, move, bookmark, add property, find (`Ctrl+F`), replace (`Ctrl+H`), show in system explorer, reveal in file tree, delete. *Open to the right*, *Open in new window* and *Export to PDF* are disabled until N4.
+- **The ⋯ menu:** open in new tab, rename, move, bookmark, add property, find (`Ctrl+F`), replace (`Ctrl+H`), show in system explorer, reveal in file tree, delete. *Open to the right*, *Open below*, *Open in new window* and *Export to PDF* are in this menu too.
 - **Templates:** every file in the templates folder is a template. *Insert template* (`Ctrl+Alt+T`, the right-click menu or the palette) inserts it at the cursor and merges its properties into the note. Variables: `{{title}}`, `{{date}}`, `{{time}}`, `{{date:FORMAT}}`, `{{time:FORMAT}}` with moment-style tokens (`YYYY-MM-DD`, `dddd`, `Do`, `h:mm A`, `[text]`, ...). Month and weekday names exist in English, Russian and Ukrainian (month names in the nominative case).
 - **Daily notes:** the ribbon button or `Ctrl+Alt+D` opens today's note and creates it if missing (folder, file name format and template in Settings).
 - **Code files:** *New code file* asks for a language and creates a file with that extension; it opens with that language's highlighting and line numbers.
@@ -131,6 +131,38 @@ A `.canvas` file opens as a board of cards, drawn by Notora itself (SVG for the 
 - **Mind map:** with a card selected, `Tab` adds a child, `Enter` adds a sibling (while typing in a card too; `Shift+Enter` is a new line, `Esc` ends the edit), `Shift+Tab` goes to the parent, the arrow keys move to the connected card in that direction, `F2` edits. *Mind map* in the toolbar arranges everything below the selected card as a tree to the right (*Both sides* alternates), animated and without overlaps.
 - **Index.** File cards and wiki links in card text count as backlinks, and the text of cards and labels is searchable.
 - At a low zoom the board draws plain boxes with titles, and only cards near the view are in the DOM; with 500 cards panning and zooming stay at 60 frames per second (see `docs/PERFORMANCE.md`).
+
+### Calendar
+
+The calendar is the fourth tab of the right panel. A month grid with ISO week numbers, previous and next month, and *Today*.
+
+- **A click on a day** opens that day's note, or creates it from the daily-note settings (folder, name format, template). **A click on a week number** does the same for the weekly note, which has its own folder, format (default `gggg-[W]ww`, giving `2026-W49`) and template in Settings → Daily notes.
+- **Dots:** a dot marks a day that has a daily note. A second, muted dot marks days when any note was changed (the file's modified time; a setting). The tooltip of a day shows the first line of its note.
+- The first day of the week is a setting (Monday by default). Week numbers are ISO weeks either way.
+- Month names follow the language, in the right case: "ноябрь 2026" as a title, "30 ноября" in a date. The same holds for note names: `D MMMM YYYY` gives "30 ноября 2026" in Russian and "30 листопада 2026" in Ukrainian, and the tokens `gggg`, `GGGG`, `ww` and `w` are available in every date format.
+
+### Export to PDF
+
+*Export to PDF* is in the ⋯ menu, the file's context menu and the command palette. A dialog asks for paper (A4, Letter, A5), orientation, margins (none, narrow, normal, wide), page numbers, the title at the top, and the scale; then the system *Save* dialog asks where to put it (the one place Notora writes outside the vault, because you choose it).
+
+- **How it works.** The note is drawn the way reading mode draws it, in the **light theme whatever theme the app has** (callouts, tables, code with highlighting, math, embedded notes and images, Dataview results, canvas embeds as SVG, Mermaid diagrams), and the web view prints it: on Windows through WebView2's own `PrintToPdf`, the same engine as Edge's "Save as PDF". The text stays text (real fonts, selectable, searchable), pages break between table rows, code lines and images rather than through them, and the page numbers and the title are CSS page margin boxes.
+- **Limits.** Very long notes (more than about 90,000 pixels of rendered height, roughly 2,500 lines) are cut off. On **Linux** the command is in place but returns "not available": WebKitGTK printing has not been wired up and could not be checked here, so the menu entry tells you so instead of failing silently.
+
+### Split view and windows
+
+- **Open to the right / Open below** in the file menu, the tab menu, the ⋯ menu and the palette; **Alt+click** a file in the tree opens it to the right (Alt+Shift+click below). Panes nest, and the dividers between them drag (or use the arrow keys when a divider has the focus).
+- **Drag a tab** to the edge of a pane to split it, to the middle to move it there, or onto another pane's tab bar. Every pane has its own tab bar, history and mode; the pane that has the focus has the accent line on top and is the one commands act on. Closing the last tab of a pane closes the pane.
+- **The same file can be open in two panes**; an edit in one appears in the other at once (they share one document).
+- The layout is saved per vault and comes back when the vault opens.
+- **Open in new window** (tab menu, palette) opens a second window on the same vault. It shares the one index and watcher (it does not index again), starts without side panels, and keeps its own layout. Edits show in the other window after the autosave (about a second). Closing the main window saves and closes all windows.
+
+### Mermaid
+
+A fenced block with the language `mermaid` is drawn as a diagram in live preview and reading mode (put the cursor in it to edit the text). Mermaid loads on the first diagram, never at start-up, draws SVG from the text and makes no network request. Diagrams use the app's theme (a theme change shows in diagrams drawn afterwards), and a mistake in the text shows the error in the block.
+
+### Find and replace
+
+`Ctrl+F` and `Ctrl+H` open a bar in the editor with **match case**, **whole word**, **regular expression**, a **match count** ("3 of 12"), previous and next, **replace** and **replace all**; an invalid pattern is marked. Vault search has the same toggles (whole word, regular expression) next to match case; they rewrite plain terms into the `/regex/` form and leave `path:`, `tag:`, `file:`, `line:`, exclusions and quoted phrases alone.
 
 ### Start page
 

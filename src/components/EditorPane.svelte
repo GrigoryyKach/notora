@@ -22,7 +22,7 @@
   import Icon from './Icon.svelte';
   import Properties from './Properties.svelte';
 
-  let { tab }: { tab: TabState } = $props();
+  let { tab, paneId = '' }: { tab: TabState; paneId?: string } = $props();
 
   // One pane per tab and file (the parent keys it on both), so these are fixed for the life of the pane.
   // svelte-ignore state_referenced_locally
@@ -69,6 +69,8 @@
       const doc = await docs.ensure(path);
       if (destroyed || !host) return;
       let state = doc.state;
+      // A state kept by another pane may be older than the text: edits made there since are not in it.
+      if (state && state.doc.length === doc.text.length ? state.doc.toString() !== doc.text : !!state) state = null;
       if (!state) {
         if (kind === 'note') {
           state = noteState({ doc: doc.text, mode: tab.mode, env: makeEnv(path), completion, spellcheck: vault.settings.spellcheck, pairs: { brackets: vault.settings.autoPairBrackets, markdown: vault.settings.autoPairMarkdown }, onChange: (text) => docs.edit(path, text), hint: t('editor.empty') });
@@ -89,6 +91,7 @@
       }
       ready = true;
       bridge.set({
+        paneId,
         view,
         path,
         kind,
@@ -165,6 +168,16 @@
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: doc.text }, selection: { anchor: head }, userEvent: 'external' });
     doc.state = null;
     if (kind === 'note') trackFrontmatter(doc.text);
+  });
+
+  // The same file in another pane: its edits come in here (the text of the document is the one truth).
+  $effect(() => {
+    docs.textTick;
+    const d = docs.get(path);
+    if (!view || !d || destroyed) return;
+    if (view.state.doc.length === d.text.length && view.state.doc.toString() === d.text) return;
+    const head = Math.min(view.state.selection.main.head, d.text.length);
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: d.text }, selection: { anchor: head }, userEvent: 'external' });
   });
 
   // Keep the properties block in step with edits (cheap: a regex anchored at the start of the document).
@@ -319,7 +332,7 @@
       if (scroller) tab.scroll = scroller.scrollTop;
       const doc = docs.get(path);
       if (doc) doc.state = view.state;
-      if (bridge.handle?.view === view) bridge.set(null);
+      bridge.clear(view);
       view.destroy();
       view = null;
     }

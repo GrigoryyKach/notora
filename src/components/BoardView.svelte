@@ -878,7 +878,10 @@
           onpointerdown={(e) => nodeDown(e, n)}
           ondblclick={(e) => nodeDouble(e, n)}
         >
-          <BoardNode node={n} {path} selected={sel.has(n.id)} editing={editing === n.id} {lite} onEnd={endEdit} />
+          <!-- Far out, a card that is a few pixels wide is only its box: no component, no content. -->
+          {#if !(lite && n.width * view.k < 44 && n.type !== 'group')}
+            <BoardNode node={n} {path} selected={sel.has(n.id)} editing={editing === n.id} {lite} onEnd={endEdit} />
+          {/if}
           {#if selOne?.id === n.id && editing !== n.id}
             {#each SIDES as s (s)}
               <!-- svelte-ignore a11y_no_static_element_interactions -->

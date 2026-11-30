@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api } from '../api';
   import { t } from '../i18n/index.svelte';
+  import { buildQuery } from '../lib/searchQuery';
   import { basename, dirname, isMd, stemOf } from '../lib/paths';
   import * as ops from '../state/ops';
   import { ui } from '../state/ui.svelte';
@@ -10,6 +11,8 @@
 
   let input: HTMLInputElement | undefined = $state();
   let matchCase = $state(false);
+  let useRegex = $state(false);
+  let wholeWord = $state(false);
   let result = $state<SearchResult | null>(null);
   let busy = $state(false);
   let collapsed = $state(new Set<string>());
@@ -28,6 +31,8 @@
   $effect(() => {
     const q = ui.searchQuery;
     const mc = matchCase;
+    const rx = useRegex;
+    const ww = wholeWord;
     vault.indexTick;
     if (timer) clearTimeout(timer);
     if (!q.trim()) {
@@ -38,7 +43,7 @@
       const mine = ++seq;
       busy = true;
       try {
-        const r = await api.search(q, mc);
+        const r = await api.search(buildQuery(q, { regex: rx, word: ww }), mc);
         if (mine === seq) result = r;
       } catch (e) {
         if (mine === seq) result = { files: [], totalFiles: 0, totalMatches: 0, truncated: false, ms: 0, error: String(e) };
@@ -90,6 +95,8 @@
     {#if ui.searchQuery}<button class="icon-btn" aria-label={t('search.clear')} title={t('search.clear')} onclick={() => ((ui.searchQuery = ''), input?.focus())}><Icon name="x" size={12} /></button>{/if}
     {#if ui.searchQuery.trim()}<button class="icon-btn" title={t('search.bookmark')} aria-label={t('search.bookmark')} onclick={() => ops.addBookmark({ type: 'search', title: ui.searchQuery.trim(), query: ui.searchQuery.trim() })}><Icon name="bookmark" size={12} /></button>{/if}
     <button class="icon-btn case" class:on={matchCase} aria-pressed={matchCase} title={t('search.matchCase')} aria-label={t('search.matchCase')} onclick={() => (matchCase = !matchCase)}>Aa</button>
+    <button class="icon-btn case" class:on={wholeWord} aria-pressed={wholeWord} title={t('search.wholeWord')} aria-label={t('search.wholeWord')} onclick={() => (wholeWord = !wholeWord)}>ab</button>
+    <button class="icon-btn case" class:on={useRegex} aria-pressed={useRegex} title={t('search.regex')} aria-label={t('search.regex')} onclick={() => (useRegex = !useRegex)}>.*</button>
   </div>
   <div class="search-body">
     {#if !ui.searchQuery.trim()}

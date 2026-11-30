@@ -64,15 +64,28 @@ export class VaultStore {
   /** Opens a folder as the vault and loads everything stored for it. */
   async open(path: string, create = false) {
     const info = create ? await api.vaultCreate(path) : await api.vaultOpen(path, []);
+    await this.load(info);
+    if (this.settings.excludedFolders.length) await api.setExcluded(this.settings.excludedFolders);
+    await this.refresh();
+    return info;
+  }
+
+  /** A second window: joins the vault the app has open, without opening it again. */
+  async attach() {
+    const info = await api.vaultCurrent();
+    if (!info) return null;
+    await this.load(info);
+    await this.refresh();
+    return info;
+  }
+
+  private async load(info: VaultInfo) {
     this.info = info;
     this.settings = mergeDefaults(defaultSettings, await this.readState('settings.json'));
     const bm = await this.readState<Bookmark[]>('bookmarks.json');
     this.bookmarks = Array.isArray(bm) ? bm : [];
     const types = await this.readState<Record<string, PropType>>('types.json');
     this.propTypes = types && typeof types === 'object' && !Array.isArray(types) ? types : {};
-    if (this.settings.excludedFolders.length) await api.setExcluded(this.settings.excludedFolders);
-    await this.refresh();
-    return info;
   }
 
   async close() {

@@ -137,15 +137,15 @@ describe('file tree', () => {
     expect(target.querySelector('.tree-rename')).toBeNull();
   });
 
-  it('opens the file menu with the items of the spec, the later stages disabled', () => {
+  it('opens the file menu with the items of the spec, split view, window and PDF included', () => {
     show(FileTree);
     target.querySelector<HTMLElement>('[data-path="Welcome.md"]')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }));
     flushSync();
     const items = ui.menu!.items.filter((i) => !i.separator);
     expect(items.map((i) => i.label)).toEqual([
-      'Open in new tab', 'Open to the right', 'Open in new window', 'Make a copy', 'Move file to…', 'Add to bookmarks', 'Show in system explorer', 'Rename', 'Delete',
+      'Open in new tab', 'Open to the right', 'Open below', 'Open in new window', 'Export to PDF', 'Make a copy', 'Move file to…', 'Add to bookmarks', 'Show in system explorer', 'Rename', 'Delete',
     ]);
-    expect(items.filter((i) => i.disabled).map((i) => i.label)).toEqual(['Open to the right', 'Open in new window']);
+    expect(items.filter((i) => i.disabled)).toEqual([]);
   });
 
   it('opens the folder menu with search in folder and the canvas and board entries enabled', () => {
@@ -165,7 +165,7 @@ describe('tab strip and mode switch', () => {
     ws.tabs.defaultMode = 'live';
     ws.tabs.open('a.md');
     ws.tabs.open('b.md', { newTab: true });
-    show(TabStrip);
+    show(TabStrip, { store: ws.tabs, leaf: ws.activeLeaf });
     const tabs = [...target.querySelectorAll<HTMLElement>('.tab')];
     expect(tabs.map((t) => t.querySelector('.tab-name')?.textContent)).toEqual(['a', 'b']);
     expect(tabs[1].classList.contains('active')).toBe(true);
@@ -188,7 +188,7 @@ describe('tab strip and mode switch', () => {
     ws.tabs.open('a.md');
     ws.tabs.open('b.md', { newTab: true });
     ws.tabs.open('c.md', { newTab: true });
-    show(TabStrip);
+    show(TabStrip, { store: ws.tabs, leaf: ws.activeLeaf });
     const tab = (i: number) => [...target.querySelectorAll<HTMLElement>('.tab')][i];
     tab(0).querySelector<HTMLButtonElement>('.tab-close')!.click();
     flushSync();
@@ -206,7 +206,7 @@ describe('tab strip and mode switch', () => {
     ws.tabs.open('a.md');
     ws.tabs.open('b.md');
     docs.flags['b.md'] = { dirty: true, conflict: null, missing: false, error: null, rev: 0 };
-    show(TabStrip);
+    show(TabStrip, { store: ws.tabs, leaf: ws.activeLeaf });
     expect(target.querySelector('.tab-dot')).not.toBeNull();
     const [back, fwd] = [...target.querySelectorAll<HTMLButtonElement>('.nav-btns .icon-btn')];
     expect(back.disabled).toBe(false);
@@ -219,15 +219,15 @@ describe('tab strip and mode switch', () => {
 
   it('offers the later stages in the more menu, disabled', () => {
     ws.tabs.open('a.md');
-    show(TabStrip);
+    show(TabStrip, { store: ws.tabs, leaf: ws.activeLeaf });
     target.querySelector<HTMLButtonElement>('.view-actions button[aria-haspopup]')!.click();
     flushSync();
     const items = ui.menu!.items.filter((i) => !i.separator);
     expect(items.map((i) => i.label)).toEqual([
-      'Open in new tab', 'Open to the right', 'Open in new window', 'Rename', 'Move file to…', 'Add to bookmarks', 'Add file property', 'Find…', 'Replace…',
+      'Open in new tab', 'Open to the right', 'Open below', 'Open in new window', 'Rename', 'Move file to…', 'Add to bookmarks', 'Add file property', 'Find…', 'Replace…',
       'Export to PDF', 'Show in system explorer', 'Reveal in file tree', 'Delete file',
     ]);
-    expect(items.filter((i) => i.disabled).map((i) => i.label)).toEqual(['Open to the right', 'Open in new window', 'Find…', 'Replace…', 'Export to PDF']);
+    expect(items.filter((i) => i.disabled).map((i) => i.label)).toEqual(['Find…', 'Replace…']);
   });
 });
 

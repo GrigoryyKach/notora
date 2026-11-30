@@ -1216,6 +1216,77 @@ And a board:
 "####,
     ),
     (
+        "Mermaid demo.md",
+        r####"---
+tags: [diagram]
+---
+# Mermaid demo
+
+A flow chart, drawn from text:
+
+```mermaid
+flowchart LR
+  A[Write a note] --> B{Link it?}
+  B -- yes --> C[[Wiki link]]
+  B -- no --> D[Keep it loose]
+  C --> E[Backlinks]
+  D --> E
+```
+
+And a sequence:
+
+```mermaid
+sequenceDiagram
+  participant You
+  participant Notora
+  You->>Notora: Ctrl+O
+  Notora-->>You: the note, at once
+```
+
+A diagram with a mistake shows a message instead of breaking the page:
+
+```mermaid
+flowchart LR
+  A -->
+```
+"####,
+    ),
+    (
+        "Daily/2026-11-24.md",
+        r####"# 2026-11-24
+
+Planned the canvas work.
+"####,
+    ),
+    (
+        "Daily/2026-11-25.md",
+        r####"# 2026-11-25
+
+Boards: groups and edges.
+"####,
+    ),
+    (
+        "Daily/2026-11-27.md",
+        r####"# 2026-11-27
+
+Fixed the tree selection.
+"####,
+    ),
+    (
+        "Daily/2026-11-28.md",
+        r####"# 2026-11-28
+
+Reviewed Dataview results.
+"####,
+    ),
+    (
+        "Weekly/2026-W48.md",
+        r####"# Week 48
+
+Shipped N3, started N4.
+"####,
+    ),
+    (
         "Attachments/logo.svg",
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" rx="26" fill="#19191b"/><path d="M34 86V34l52 52V34" fill="none" stroke="#d65ce0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
 "##,

@@ -32,6 +32,8 @@ export interface PreviewEnv {
   imageUrl(target: string): Promise<string | null>;
   /** Renders an embedded note into `host`; returns a cleanup function. */
   mountEmbed(host: HTMLElement, target: string, anchor: string | null, depth: number): (() => void) | void;
+  /** Draws a Mermaid diagram into `host` (the library loads on first use). */
+  renderMermaid(host: HTMLElement, source: string): void;
   /** Renders TeX into `host` (KaTeX, loaded on first use). */
   renderMath(host: HTMLElement, tex: string, display: boolean): void;
   /** Opens a link target (wiki link or relative path). */
@@ -54,6 +56,9 @@ export const defaultEnv: PreviewEnv = {
   isResolved: () => true,
   imageUrl: async () => null,
   mountEmbed: () => undefined,
+  renderMermaid: (host, source) => {
+    host.textContent = source;
+  },
   renderMath: (host, tex) => {
     host.textContent = tex;
   },

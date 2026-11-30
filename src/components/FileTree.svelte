@@ -68,6 +68,11 @@
       ws.toggleFolder(p);
       return;
     }
+    // Alt+click opens the file in a new pane to the right, Alt+Shift+click below.
+    if (e.altKey) {
+      ops.openFile(p, { split: e.shiftKey ? 'below' : 'right' });
+      return;
+    }
     const next = clickSelect(ui.selection, rows, p, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
     ui.selection = { paths: filesOnly(next.paths), anchor: next.anchor };
     if (e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -92,7 +97,6 @@
     // A folder's menu is about that folder only; it never becomes the selection.
     if (!row.node.dir && !ui.selection.paths.has(p)) ui.selection = { paths: new Set([p]), anchor: p };
     const sel = row.node.dir ? [p] : topLevel(ui.selection.paths);
-    const soon = t('soon');
     let items: MenuItem[];
     if (sel.length > 1) {
       items = [
@@ -121,8 +125,10 @@
     } else {
       items = [
         { label: t('menu.openNewTab'), icon: 'plus', onclick: () => ops.openFile(p, { newTab: true }) },
-        { label: t('menu.openRight'), icon: 'panelRight', disabled: true, hint: soon },
-        { label: t('menu.openWindow'), icon: 'external', disabled: true, hint: soon },
+        { label: t('menu.openRight'), icon: 'panelRight', onclick: () => ops.openFile(p, { split: 'right' }) },
+        { label: t('menu.openBelow'), icon: 'panelRight', onclick: () => ops.openFile(p, { split: 'below' }) },
+        { label: t('menu.openWindow'), icon: 'external', onclick: () => void ops.openWindow(p) },
+        ...(kindOf(p) === 'note' ? [{ label: t('menu.pdf'), icon: 'file', onclick: () => void ops.exportPdf(p) }] : []),
         { separator: true },
         { label: t('menu.copy'), icon: 'copy', onclick: () => void ops.copyPath(p) },
         { label: t('menu.moveFile'), icon: 'move', onclick: () => void ops.movePicker([p]) },

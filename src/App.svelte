@@ -1,23 +1,19 @@
 <script lang="ts">
   import { getCurrentWindow } from '@tauri-apps/api/window';
+  import { emit, listen } from '@tauri-apps/api/event';
   import { onMount } from 'svelte';
   import { api, onIndexReady, onVaultChanged } from './api';
   import ContextMenu from './components/ContextMenu.svelte';
-  import EditorPane from './components/EditorPane.svelte';
   import HoverPreview from './components/HoverPreview.svelte';
   import LeftPanel from './components/LeftPanel.svelte';
   import Modals from './components/Modals.svelte';
   import RightPanel from './components/RightPanel.svelte';
   import Ribbon from './components/Ribbon.svelte';
   import Settings from './components/Settings.svelte';
-  import TabStrip from './components/TabStrip.svelte';
+  import PaneTree from './components/PaneTree.svelte';
+  import PdfDialog from './components/PdfDialog.svelte';
   import Toasts from './components/Toasts.svelte';
   import UpdateOverlay from './components/UpdateOverlay.svelte';
-  import Viewer from './components/Viewer.svelte';
-  import BaseView from './components/BaseView.svelte';
-  import BoardView from './components/BoardView.svelte';
-  import CanvasView from './components/CanvasView.svelte';
-  import StartPage from './components/StartPage.svelte';
   import Welcome from './components/Welcome.svelte';
   import { t } from './i18n/index.svelte';
   import { handleKey } from './state/commands';
@@ -33,6 +29,9 @@
   import { runDevArgs } from './dev/args';
 
   let booted = $state(false);
+  // A second window is opened by the app with `?window=2` (and `&open=<file>`); it joins the vault that is already open.
+  const query = new URLSearchParams(location.search);
+  const secondary = query.get('window') === '2';
 
   // ───────────── hotkeys ─────────────
   function onKeydown(e: KeyboardEvent) {
@@ -67,9 +66,11 @@
     const gone = await docs.external(open);
     // A file deleted outside the app closes its tab (unless it has unsaved edits, then a banner offers to save again).
     for (const p of gone) {
-      const tab = ws.tabs.find(p);
-      if (tab && !vault.files.includes(p)) {
-        ws.tabs.close(tab.id, true);
+      if (ws.hasPath(p) && !vault.files.includes(p)) {
+        for (const l of ws.leaves()) {
+          const tab = l.tabs.find(p);
+          if (tab) l.tabs.close(tab.id, true);
+        }
         docs.forget([p]);
       }
     }
@@ -125,6 +126,19 @@
     void getCurrentWindow().setTitle(name ? `${name} — Notora` : 'Notora').catch(() => undefined);
   });
 
+  /** Self-test only (`&probe=1`): tells the first window what this one has of a file, so the test can see an edit arrive. */
+  function startProbe(path: string | null) {
+    let last = '';
+    void emit('notora-probe', { ready: true, files: vault.files.length });
+    setInterval(() => {
+      const d = path ? docs.get(path) : null;
+      if (d && d.text !== last) {
+        last = d.text;
+        void emit('notora-probe', { path, text: d.text.slice(0, 4000) });
+      }
+    }, 250);
+  }
+
   onMount(() => {
     const unlisten: (() => void)[] = [];
     void (async () => {
@@ -148,14 +162,50 @@
           // Save first, but never let a failing or slow save keep the window open.
           const flush = Promise.all([docs.saveAll(), ws.saveNow(), saveConfigNow()]).catch(() => undefined);
           await Promise.race([flush, new Promise((r) => setTimeout(r, 3000))]);
-          try {
-            await win.destroy();
-          } catch {
-            await api.exit();
+          if (secondary) {
+            try {
+              await win.destroy();
+            } catch {
+              /* the window goes away with the app */
+            }
+            return;
           }
+          // The main window closes every window: the others save their open files first.
+          try {
+            const others = (await api.windowCount()) - 1;
+            if (others > 0) {
+              let acks = 0;
+              const un = await listen('notora-flushed', () => acks++);
+              await emit('notora-flush');
+              for (let i = 0; i < 40 && acks < others; i++) await new Promise((r) => setTimeout(r, 100));
+              un();
+            }
+          } catch {
+            /* closing anyway */
+          }
+          await api.exit();
+        }),
+      );
+      // Another window asks this one to save what it has open (the main window is closing).
+      unlisten.push(
+        await listen('notora-flush', async () => {
+          await Promise.race([Promise.all([docs.saveAll(), ws.saveNow()]).catch(() => undefined), new Promise((r) => setTimeout(r, 2000))]);
+          await emit('notora-flushed');
         }),
       );
       marks.listeners = Math.round(performance.now());
+      if (secondary) {
+        ws.stateFile = 'workspace-window.json';
+        ws.compact = true;
+        await ops.attachVault(query.get('open'));
+        if (query.get('probe')) {
+          startProbe(query.get('open'));
+          // Self-test only: the first window asks this one to close.
+          unlisten.push(await listen('notora-probe-close', () => void win.destroy()));
+        }
+        booted = true;
+        return;
+      }
       const handled = await runDevArgs(init.args);
       marks.vaultOpen = Math.round(performance.now());
       if (!handled && cfg.startup === 'last' && cfg.lastVault) await ops.openVault(cfg.lastVault);
@@ -182,7 +232,6 @@
     };
   });
 
-  const tab = $derived(ws.tabs.active);
 </script>
 
 <svelte:window onkeydowncapture={onKeydown} oncontextmenu={(e) => e.preventDefault()} />
@@ -197,36 +246,7 @@
       <div class="resizer" role="separator" aria-orientation="vertical" aria-label={t('panel.resize')} aria-valuemin={LEFT_MIN} aria-valuemax={LEFT_MAX} aria-valuenow={ws.leftWidth} tabindex="0" onpointerdown={(e) => drag(e, 'left')} onkeydown={(e) => nudge(e, 'left')}></div>
     {/if}
     <main class="main">
-      <TabStrip />
-      <div class="main-body">
-        {#if tab}
-          {#key tab.id + '|' + tab.path + '|' + (tab.text ? 'text' : '')}
-            {#if tab.kind === 'note' || tab.kind === 'code' || (tab.kind === 'base' && tab.text)}
-              <EditorPane {tab} />
-            {:else if tab.kind === 'base'}
-              <BaseView {tab} />
-            {:else if tab.kind === 'canvas'}
-              <CanvasView {tab} />
-            {:else if tab.kind === 'board'}
-              <BoardView {tab} />
-            {:else if tab.kind === 'start'}
-              <StartPage />
-            {:else}
-              <Viewer {tab} />
-            {/if}
-          {/key}
-        {:else}
-          <div class="empty-main">
-            <h2>{vault.info.name}</h2>
-            <div class="empty-actions">
-              <button class="btn" onclick={() => void ops.newNote()}>{t('empty.newNote')}</button>
-              <button class="btn" onclick={() => void ops.openDaily()}>{t('empty.today')}</button>
-              <button class="btn" onclick={() => ops.openSearch()}>{t('empty.search')}</button>
-            </div>
-            <p class="muted-text">{t('empty.hint')}</p>
-          </div>
-        {/if}
-      </div>
+      <PaneTree node={ws.root} />
     </main>
     {#if ws.rightOpen}
       <div class="resizer" role="separator" aria-orientation="vertical" aria-label={t('panel.resize')} aria-valuemin={RIGHT_MIN} aria-valuemax={RIGHT_MAX} aria-valuenow={ws.rightWidth} tabindex="0" onpointerdown={(e) => drag(e, 'right')} onkeydown={(e) => nudge(e, 'right')}></div>
@@ -237,6 +257,7 @@
 
 <ContextMenu />
 <Modals />
+<PdfDialog />
 {#if ui.settingsOpen}<Settings />{/if}
 <HoverPreview />
 <UpdateOverlay />

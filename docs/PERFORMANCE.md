@@ -1,4 +1,4 @@
-# Notora performance (version 0.3.0: N1, N2 and N3)
+# Notora performance (version 0.4.0: N1 to N4)
 
 The promise of Notora is speed and low resource use. This file records how it was measured and what came out on the last run, so the next run can be compared with it.
 
@@ -83,3 +83,18 @@ Same machine, same release build, the demo vault.
 - **Bundle.** The main chunk is 1,144 KB (1,077 KB in 0.2.1, +67 KB for the board, the canvas shell and the file formats; about 382 KB gzip). Excalidraw, React and ReactDOM are one separate lazy group of chunks: the biggest is 1.28 MB (the library and the English texts), plus 1.8 MB for the font subsetter used when an SVG is exported, 0.72 MB for the rest of React and Excalidraw, and the Russian and Ukrainian texts (31 KB each). The 53 other Excalidraw languages and the Mermaid converter (about 6 MB, only used by Excalidraw's text-to-diagram dialog) are left out at build time. `dist` went from about 2.5 MB to 7.9 MB, the executable from 7.5 MB to 9.2 MB (the assets are compressed inside it); none of this is read until a drawing is opened.
 - **Why the board stays smooth.** Only the cards near the view are in the DOM; the world is one CSS transform, so a pan or a zoom touches no card. Below 30 % zoom a card is a plain box with its title. Rendering a card's Markdown is spread over frames (about 5 ms per frame), so zooming in on a crowded board draws plain text first and fills it in.
 - **How they were taken:** `scripts\run-report.ps1 -Report startup.json -AppArgs '--demo','--report-startup'` (and the same with `--open "Canvas/Sketch.excalidraw"` for the drawing, 6 s settle); `... -Report n3perf.json -AppArgs '--demo','--bench-n3'` makes the 500-card board in the temporary vault, pans and zooms it with synthetic events and times each frame. With the 500-card board open and zoomed the private working set is 380 to 410 MB (500 cards in the DOM plus the rendered ones); an ordinary board is far below that.
+
+## N4: calendar, PDF, split view, windows, Mermaid, find
+
+Same machine, same release build, the demo vault.
+
+| Target | Result |
+|---|---|
+| Start-up and memory do not change | 0.59 to 0.64 s to the first paint (0.57 to 0.60 s in 0.3.0); private working set 105 to 107 MB (104 to 106 MB) |
+| Mermaid costs nothing until a diagram is drawn | the library is a separate group of chunks (about 4 MB on disk, loaded on the first diagram); no request leaves the app (the self-test checks) |
+| A PDF of a note | the Welcome note (2 pages, table, callout, math, code, image) takes about 2.6 s end to end, 1 s of it drawing the note and the rest the print engine; 84 KB file |
+| The 500-card board (N3 follow-up) | zooming across the switch to rendered cards now p95 16.8 ms, worst frame 33 ms (was p95 33 ms); panning p95 16.8 ms; **private memory 330 MB (369 to 377 MB before; the aim of 250 MB was not reached)** |
+
+- **Bundle.** The main chunk is 1,185 KB (1,144 KB in 0.3.0, +40 KB for the calendar, the pane tree, the find bar and the export flow; 395 KB gzip). Mermaid and its diagram types are lazy chunks (`mermaid.core` 0.67 MB, one chunk per diagram type, and a graph layout library for some). `dist` is 12 MB (7.9 MB), the executable 11.3 MB (9.2 MB).
+- **Board follow-up, what was tried.** (1) *Cards drawn from a cache:* a card's Markdown is drawn once by an editor, then the editor is thrown away and the markup is kept (cached by note and text), so a crowded board holds plain DOM instead of hundreds of editors; this removed the stalls at the zoom threshold and some memory. (2) *Far-out cards are only boxes:* below 44 px on screen a card is a box with no component or content. (3) Dropping `will-change: transform` (N3) and drawing card content a few milliseconds per frame (N3). The JavaScript heap of the 500-card board is only 13 to 38 MB and the page has 1,800 DOM nodes, so what is left is the web view's own layers and tiles for a very large transformed surface, which a different drawing approach (a canvas element per tile) would be needed to shrink; that was out of proportion to the gain and was left.
+- **How they were taken:** `scripts\run-report.ps1 -Report startup.json -AppArgs '--demo','--report-startup'`; `... -Report n3perf.json -AppArgs '--demo','--bench-n3'`; the PDF with `... -Report pdftest.json -AppArgs '--demo','--pdf-test' -SettleSec 30` (the report appears at each stage, so wait for `"stage": "done"`).

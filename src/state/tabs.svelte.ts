@@ -17,6 +17,8 @@ export class TabsStore {
   activeId = $state<string | null>(null);
   closed: ClosedTab[] = [];
   defaultMode: ViewMode = 'live';
+  /** Called when the last tab of this store was closed or moved away (a pane then closes itself). */
+  onEmpty: (() => void) | null = null;
 
   active = $derived(this.tabs.find((t) => t.id === this.activeId) ?? null);
 
@@ -101,7 +103,31 @@ export class TabsStore {
     if (this.closed.length > 25) this.closed.shift();
     this.tabs.splice(i, 1);
     if (this.activeId === id) this.activeId = (this.tabs[i] ?? this.tabs[i - 1])?.id ?? null;
+    if (!this.tabs.length) this.onEmpty?.();
     return true;
+  }
+
+  /** Takes a tab out without recording it as closed (it is moving to another pane). */
+  detach(id: string): TabState | null {
+    const i = this.tabs.findIndex((t) => t.id === id);
+    if (i < 0) return null;
+    const [tab] = this.tabs.splice(i, 1);
+    if (this.activeId === id) this.activeId = (this.tabs[i] ?? this.tabs[i - 1])?.id ?? null;
+    if (!this.tabs.length) this.onEmpty?.();
+    return tab;
+  }
+
+  /** Adds a tab that came from another pane. A file that is already open here is focused instead. */
+  attach(tab: TabState, at?: number): TabState {
+    const have = this.find(tab.path);
+    if (have) {
+      this.activeId = have.id;
+      return have;
+    }
+    const i = at === undefined ? this.tabs.length : Math.max(0, Math.min(this.tabs.length, at));
+    this.tabs.splice(i, 0, tab);
+    this.activeId = tab.id;
+    return this.tabs[i];
   }
 
   closeOthers(id: string) {

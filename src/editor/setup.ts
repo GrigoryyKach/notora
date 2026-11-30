@@ -4,9 +4,10 @@ import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { LanguageDescription, bracketMatching, indentOnInput } from '@codemirror/language';
 import { languages } from '@codemirror/language-data';
-import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
+import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
 import { Compartment, EditorState, type Extension } from '@codemirror/state';
 import { EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers, placeholder } from '@codemirror/view';
+import { findExtension } from './findPanel';
 import { completionExtension, type CompletionSource } from './complete';
 import { previewEnv, type PreviewEnv } from './env';
 import { linkInteractions } from './interactions';
@@ -56,7 +57,7 @@ export function noteState(o: NoteStateOptions): EditorState {
       indentOnInput(),
       bracketMatching(),
       highlightSelectionMatches(),
-      search({ top: true }),
+      findExtension(),
       EditorView.lineWrapping,
       markdownSupport(),
       highlightExtension,
@@ -98,7 +99,7 @@ export function codeState(o: CodeStateOptions): { state: EditorState; load: Prom
       bracketMatching(),
       closeBrackets(),
       highlightSelectionMatches(),
-      search({ top: true }),
+      findExtension(),
       highlightExtension,
       keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, indentWithTab]),
       languageSlot.of([]),

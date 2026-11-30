@@ -15,7 +15,7 @@ import { EditorState, Facet, Range, StateField, type Extension } from '@codemirr
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { parseWiki, previewEnv, type PreviewEnv } from './env';
 import {
-  BulletWidget, CalloutTitleWidget, CheckboxWidget, EmbedWidget, EmptyBlockWidget, ImageWidget, InlineQueryWidget, MathWidget, QueryWidget, RuleWidget, TableWidget, toggleCalloutFold,
+  BulletWidget, CalloutTitleWidget, CheckboxWidget, EmbedWidget, EmptyBlockWidget, ImageWidget, InlineQueryWidget, MathWidget, MermaidWidget, QueryWidget, RuleWidget, TableWidget, toggleCalloutFold,
   calloutKind,
 } from './widgets';
 import { isImage } from '../lib/paths';
@@ -379,14 +379,14 @@ export function computeBlocks(state: EditorState): DecorationSet {
       case 'FencedCode': {
         const info = n.node.getChild('CodeInfo');
         const lang = info ? doc.sliceString(info.from, info.to).trim().toLowerCase() : '';
-        if (lang !== 'dataview' || editing(from, to)) break;
+        if ((lang !== 'dataview' && lang !== 'mermaid') || editing(from, to)) break;
         const firstLine = doc.lineAt(from);
         const lastLine = doc.lineAt(to);
         const closed = lastLine.number > firstLine.number && /^\s*(```|~~~)/.test(lastLine.text);
         const bodyFrom = firstLine.to + 1;
         const bodyTo = closed ? Math.max(bodyFrom, lastLine.from - 1) : to;
         const source = bodyFrom <= bodyTo ? doc.sliceString(bodyFrom, bodyTo) : '';
-        out.push(Decoration.replace({ block: true, widget: new QueryWidget(source, env) }).range(from, to));
+        out.push(Decoration.replace({ block: true, widget: lang === 'mermaid' ? new MermaidWidget(source, env) : new QueryWidget(source, env) }).range(from, to));
         break;
       }
       case 'Paragraph': {

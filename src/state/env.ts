@@ -16,6 +16,10 @@ import { onFilesChanged } from './queries';
 import { ui } from './ui.svelte';
 import { vault } from './vault.svelte';
 
+/** While a note is drawn for printing, everything is drawn light (diagrams, drawings). */
+export const printState = { on: false };
+const darkNow = () => !printState.on && isDark();
+
 const MIME: Record<string, string> = {
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml', webp: 'image/webp', bmp: 'image/bmp', avif: 'image/avif', ico: 'image/x-icon', pdf: 'application/pdf',
 };
@@ -93,7 +97,7 @@ export function makeEnv(path: string, depth = 0): PreviewEnv {
             if (isBoard(r)) host.innerHTML = boardToSvg(parseCanvas(text));
             else {
               const mod = await import('../canvas/host');
-              const svg = await mod.drawingToSvg(readDrawing(r, text), isDark());
+              const svg = await mod.drawingToSvg(readDrawing(r, text), darkNow());
               if (!dead) host.replaceChildren(svg);
             }
           })
@@ -115,6 +119,9 @@ export function makeEnv(path: string, depth = 0): PreviewEnv {
       };
     },
     renderMath,
+    renderMermaid: (host, source) => {
+      void import('../lib/mermaidRender').then((m) => m.renderMermaid(host, source, darkNow()));
+    },
     openLink: (target, anchor, newTab) => void ops.openLink(target, anchor, newTab, path),
     openUrl: (url) => void api.openLink(url),
     openTag: (tag) => ops.openSearch(`tag:${tag}`),

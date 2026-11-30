@@ -558,7 +558,7 @@ fn daily_note_names() {
     assert_eq!(daily_path("", "", &t, "en"), "2026-11-30.md");
     assert_eq!(daily_path("Daily", "YYYY-MM-DD", &t, "en"), "Daily/2026-11-30.md");
     assert_eq!(daily_path("/Journal/", "YYYY/MM/DD dddd", &t, "en"), "Journal/2026/11/30 Monday.md");
-    assert_eq!(daily_path("Дневник", "D MMMM YYYY", &t, "ru"), "Дневник/30 ноябрь 2026.md");
+    assert_eq!(daily_path("Дневник", "D MMMM YYYY", &t, "ru"), "Дневник/30 ноября 2026.md");
 }
 
 // ───────────── watcher ─────────────
@@ -644,4 +644,23 @@ fn demo_vault_is_self_consistent() {
         }
     }
     assert_eq!(dead, vec!["Missing note".to_string()]);
+}
+
+#[test]
+fn week_tokens_and_genitive_months() {
+    let d = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap().and_hms_opt(9, 5, 0).unwrap();
+    // ISO week 49 of 2026; the week-year can differ from the calendar year at the turn of the year.
+    assert_eq!(format_moment("gggg-[W]ww", &d, "en"), "2026-W49");
+    assert_eq!(format_moment("w", &d, "en"), "49");
+    let j = NaiveDate::from_ymd_opt(2027, 1, 1).unwrap().and_hms_opt(0, 0, 0).unwrap();
+    assert_eq!(format_moment("gggg-[W]ww", &j, "en"), "2026-W53");
+    assert_eq!(format_moment("YYYY-MM-DD", &j, "en"), "2027-01-01");
+    // Russian and Ukrainian: the genitive after a day number, the nominative on its own.
+    assert_eq!(format_moment("D MMMM YYYY", &d, "ru"), "30 ноября 2026");
+    assert_eq!(format_moment("dddd, D MMMM", &d, "ru"), "понедельник, 30 ноября");
+    assert_eq!(format_moment("MMMM YYYY", &d, "ru"), "ноябрь 2026");
+    assert_eq!(format_moment("Do MMMM", &d, "uk"), "30-й листопада");
+    assert_eq!(format_moment("MMMM", &d, "uk"), "листопад");
+    assert_eq!(format_moment("D MMMM", &d, "en"), "30 November");
+    assert_eq!(format_moment("D [of] MMMM", &d, "ru"), "30 of ноября");
 }

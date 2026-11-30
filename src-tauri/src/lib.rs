@@ -22,6 +22,7 @@ use tauri::{Emitter, Manager, PhysicalPosition, PhysicalSize, State, WindowEvent
 
 pub mod bases;
 pub mod canvas;
+pub mod pdf;
 pub mod demo;
 pub mod dql;
 pub mod index;
@@ -494,6 +495,9 @@ struct DailyResult {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct DailyArgs {
+    /// `YYYY-MM-DD` of the day to open; today when missing.
+    #[serde(default)]
+    date: Option<String>,
     folder: String,
     format: String,
     template: String,
@@ -506,7 +510,13 @@ struct DailyArgs {
 #[tauri::command(async)]
 fn daily_open(state: State<App>, args: DailyArgs) -> Result<DailyResult, String> {
     let s = state.get()?;
-    let now = chrono::Local::now().naive_local();
+    let now = match args.date.as_deref().and_then(|d| chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d").ok()) {
+        Some(d) => {
+            let t = chrono::Local::now().time();
+            d.and_time(t)
+        }
+        None => chrono::Local::now().naive_local(),
+    };
     let path = template::daily_path(&args.folder, &args.format, &now, &args.lang);
     if s.vault.exists(&path) {
         return Ok(DailyResult { path, created: false });
@@ -529,6 +539,61 @@ fn daily_open(state: State<App>, args: DailyArgs) -> Result<DailyResult, String>
         idx.update_file(&s.vault, &path);
     }
     Ok(DailyResult { path, created: true })
+}
+
+/// The note names (without folder and extension) `format` gives for each `YYYY-MM-DD` date: the calendar uses them to mark days.
+#[tauri::command]
+fn format_dates(format: String, lang: String, dates: Vec<String>) -> Vec<String> {
+    let fmt = if format.trim().is_empty() { "YYYY-MM-DD".to_string() } else { format };
+    dates
+        .iter()
+        .map(|d| match chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d") {
+            Ok(date) => template::format_moment(&fmt, &date.and_hms_opt(12, 0, 0).unwrap(), &lang),
+            Err(_) => String::new(),
+        })
+        .collect()
+}
+
+/// The vault that is open, without opening it again: a second window attaches to the one index and watcher.
+#[tauri::command]
+fn vault_current(state: State<App>) -> Option<VaultInfo> {
+    let s = state.get().ok()?;
+    Some(VaultInfo { name: s.vault.name.clone(), root: display_path(&s.vault.root) })
+}
+
+/// Opens another window on the same vault. The frontend of that window attaches to the open session.
+#[tauri::command]
+async fn open_window(app: tauri::AppHandle, open: Option<String>, probe: Option<bool>) -> Result<String, String> {
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(2);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    let label = format!("win{n}");
+    let mut url = String::from("index.html?window=2");
+    if let Some(p) = open.filter(|p| !p.is_empty()) {
+        url.push_str("&open=");
+        for b in p.bytes() {
+            if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {
+                url.push(b as char);
+            } else {
+                url.push_str(&format!("%{b:02X}"));
+            }
+        }
+    }
+    if probe == Some(true) {
+        url.push_str("&probe=1");
+    }
+    tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App(url.into()))
+        .title("Notora")
+        .inner_size(1000.0, 720.0)
+        .min_inner_size(520.0, 360.0)
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(label)
+}
+
+/// How many windows are open.
+#[tauri::command]
+fn window_count(app: tauri::AppHandle) -> usize {
+    app.webview_windows().len()
 }
 
 /// `format` applied to the current time: the live sample next to date-format settings.
@@ -767,6 +832,10 @@ fn show_window(app: tauri::AppHandle) {
 }
 
 fn track_window(window: &tauri::Window, event: &WindowEvent) {
+    // Only the main window's size and place are remembered.
+    if window.label() != "main" {
+        return;
+    }
     let Some(live) = window.app_handle().try_state::<Live>() else { return };
     match event {
         WindowEvent::Resized(_) | WindowEvent::Moved(_) => {
@@ -855,6 +924,12 @@ pub fn run() {
             vault_search,
             template_insert,
             daily_open,
+            format_dates,
+            vault_current,
+            open_window,
+            window_count,
+            pdf::pdf_export,
+            pdf::pdf_info,
             format_date,
             check_update,
             apply_update,

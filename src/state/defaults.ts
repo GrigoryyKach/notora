@@ -32,6 +32,11 @@ export const defaultSettings: VaultSettings = {
   canvasExportScale: '2',
   boardSnap: true,
   boardDefaultColor: '',
+  weekStart: 'monday',
+  weeklyFormat: 'gggg-[W]ww',
+  weeklyFolder: 'Weekly',
+  weeklyTemplate: '',
+  calendarModified: true,
 };
 
 export const defaultConfig: AppConfig = {

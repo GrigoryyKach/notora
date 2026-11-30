@@ -51,7 +51,7 @@ export async function openVault(path: string, opts: { create?: boolean } = {}): 
     void vault.refreshMeta();
     void writing.load();
     void startPage.load();
-    if (vault.settings.startOnOpen && !ws.tabs.find(START_PATH)) openStart();
+    if (vault.settings.startOnOpen && !ws.hasPath(START_PATH)) openStart();
     return true;
   } catch (e) {
     forgetVaultIfMissing(path, e);
@@ -100,8 +100,12 @@ export async function closeVault() {
 
 // ───────────── opening ─────────────
 
-export function openFile(path: string, opts: { newTab?: boolean; line?: number; anchor?: string | null } = {}) {
+export function openFile(path: string, opts: { newTab?: boolean; line?: number; anchor?: string | null; split?: 'right' | 'below' } = {}) {
   if (opts.line !== undefined || opts.anchor) setJump({ path, line: opts.line, anchor: opts.anchor ?? null });
+  if (opts.split) {
+    ws.openSplit(path, opts.split);
+    return ws.tabs.active!;
+  }
   const tab = ws.tabs.open(path, { newTab: opts.newTab });
   return tab;
 }
@@ -270,10 +274,22 @@ export async function newCodeFile(dir?: string): Promise<void> {
   }
 }
 
-export async function openDaily() {
+export async function openDaily(date?: string) {
   const s = vault.settings;
   try {
-    const r = await api.dailyOpen({ folder: s.dailyFolder, format: s.dailyFormat, template: s.dailyTemplate, dateFormat: s.templateDateFormat, timeFormat: s.templateTimeFormat, lang: i18n.lang });
+    const r = await api.dailyOpen({ date, folder: s.dailyFolder, format: s.dailyFormat, template: s.dailyTemplate, dateFormat: s.templateDateFormat, timeFormat: s.templateTimeFormat, lang: i18n.lang });
+    if (r.created) await vault.refresh();
+    openFile(r.path, { newTab: !ws.tabs.active });
+  } catch (e) {
+    fail(e);
+  }
+}
+
+/** The weekly note of the week that holds `date` (its Monday): opened, or created from the weekly settings. */
+export async function openWeekly(date: string) {
+  const s = vault.settings;
+  try {
+    const r = await api.dailyOpen({ date, folder: s.weeklyFolder, format: s.weeklyFormat, template: s.weeklyTemplate, dateFormat: s.templateDateFormat, timeFormat: s.templateTimeFormat, lang: i18n.lang });
     if (r.created) await vault.refresh();
     openFile(r.path, { newTab: !ws.tabs.active });
   } catch (e) {
@@ -324,7 +340,7 @@ export async function movePath(from: string, to: string, opts: { confirm?: boole
     // Unsaved edits are written first, so the link rewriting works on what the user sees.
     await docs.saveAll();
     const rep = await api.move(from, to, update, s.linkFormat);
-    ws.tabs.renamePaths(from, to);
+    ws.renamePaths(from, to);
     docs.rename(from, to);
     renameBookmarks(from, to);
     if (ws.expanded.has(from) || [...ws.expanded].some((p) => p.startsWith(from + '/'))) {
@@ -392,7 +408,7 @@ export async function deletePaths(paths: string[]): Promise<void> {
   try {
     await docs.saveAll();
     await api.remove(list, s.trashMode, s.trashFolder);
-    ws.tabs.removePaths(list);
+    ws.removePaths(list);
     docs.forget(list);
     removeBookmarks(list);
     ui.selection = { paths: new Set(), anchor: null };
@@ -546,4 +562,43 @@ export async function pickTemplate(): Promise<void> {
   } catch (e) {
     fail(e);
   }
+}
+
+// ───────────── windows and export ─────────────
+
+/** Opens another window on the same vault (it shares the index and the watcher), with `path` open in it. */
+export async function openWindow(path?: string): Promise<void> {
+  try {
+    await docs.saveAll();
+    await api.openWindow(path ?? null);
+  } catch (e) {
+    fail(e);
+  }
+}
+
+/** Attaches this window to the vault that is already open in the app (a second window): no new index, no new watcher. */
+export async function attachVault(open?: string | null): Promise<boolean> {
+  try {
+    const info = await vault.attach();
+    if (!info) return false;
+    await ws.load(new Set([...vault.files, START_PATH]));
+    void vault.refreshMeta();
+    void writing.load();
+    if (open && vault.files.includes(open)) openFile(open, { newTab: true });
+    return true;
+  } catch (e) {
+    fail(e);
+    return false;
+  }
+}
+
+/** Export to PDF: the dialog, the save dialog, and the file. */
+export async function exportPdf(path?: string): Promise<void> {
+  const p = path ?? ws.tabs.active?.path;
+  if (!p || !isMd(p)) {
+    ui.toast(t('pdf.noteOnly'), 'error');
+    return;
+  }
+  const mod = await import('./pdfExport');
+  await mod.exportPdfFlow(p);
 }

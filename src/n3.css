@@ -121,3 +121,141 @@
 .bcustom { width: 26px; height: 26px; border: 0; padding: 0; background: transparent; cursor: pointer; }
 .board-empty { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; text-align: center; padding: 24px; }
 .board-empty.bad { color: var(--bad-text); }
+
+/* ───── calendar (N4) ───── */
+.cal { padding: 10px 10px 14px; }
+.cal-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.cal-title { flex: 1; font-weight: 600; text-transform: capitalize; text-align: center; }
+.cal-grid { display: grid; grid-template-columns: 26px repeat(7, 1fr); gap: 2px; }
+.cal-dow { text-align: center; color: var(--muted); font-size: 11px; padding: 2px 0 4px; text-transform: capitalize; }
+.cal-wk { border: 0; background: transparent; color: var(--muted); font-size: 11px; border-radius: var(--r-xs); cursor: pointer; padding: 0; font-variant-numeric: tabular-nums; }
+.cal-wk.head { cursor: default; padding: 2px 0 4px; }
+.cal-wk:hover { background: var(--raised-2); color: var(--text); }
+.cal-wk.has { color: var(--accent-text); font-weight: 600; }
+.cal-day { border: 0; background: transparent; color: var(--text); border-radius: var(--r-sm); cursor: pointer; padding: 3px 0 2px; display: grid; justify-items: center; gap: 1px; font-size: 13px; }
+.cal-day:hover { background: var(--raised-2); }
+.cal-day.out .cal-num { color: var(--muted); opacity: 0.55; }
+.cal-day.today { outline: 1px solid var(--accent); }
+.cal-day.today .cal-num { font-weight: 700; color: var(--accent-text); }
+.cal-dots { display: flex; gap: 3px; height: 6px; align-items: center; }
+.dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+.dot.on { background: var(--accent); }
+.dot.soft.on { background: var(--muted); opacity: 0.55; }
+.cal-legend { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; flex-wrap: wrap; }
+
+/* ───── Mermaid (N4) ───── */
+.cm-mermaid { display: flex; justify-content: center; margin: 8px 0; padding: 8px; overflow-x: auto; color: var(--muted); }
+.cm-mermaid svg { max-width: 100%; height: auto; }
+.cm-mermaid-error { display: block; text-align: left; border: 1px solid var(--bad); background: color-mix(in srgb, var(--bad) 9%, var(--card)); border-radius: var(--r-md); color: var(--text); }
+.cm-mermaid-error-title { font-weight: 600; color: var(--bad-text); }
+.cm-mermaid-error pre { margin: 4px 0 0; white-space: pre-wrap; font-family: var(--mono); font-size: 12px; }
+
+/* ───── find and replace bar (N4) ───── */
+.cm-find { display: grid; gap: 4px; padding: 6px 8px; background: var(--card); border-bottom: 1px solid var(--line-strong); font-size: 13px; }
+.cm-find .find-row { display: flex; align-items: center; gap: 4px; }
+.cm-find .find-input { flex: 1; min-width: 80px; height: 26px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--raised); color: var(--text); outline: 0; font: inherit; }
+.cm-find .find-input:focus { border-color: var(--accent); }
+.cm-find .find-input.invalid { border-color: var(--bad); }
+.cm-find .find-btn { min-width: 26px; height: 26px; padding: 0 6px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--text-2); cursor: pointer; font: inherit; font-family: var(--mono); font-size: 12px; }
+.cm-find .find-btn:hover { background: var(--raised-2); color: var(--text); }
+.cm-find .find-btn.toggle.on { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent-text); border-color: var(--accent); }
+.cm-find .find-btn.text { font-family: inherit; border-color: var(--line-strong); }
+.cm-find .find-count { min-width: 64px; text-align: right; color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+/* ───── split view and windows (N4) ───── */
+.main-body, .pane { position: relative; }
+.pane { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.pane.active::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--accent); z-index: 4; pointer-events: none; }
+.split { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: row; }
+.split.col { flex-direction: column; }
+.split-cell { min-width: 0; min-height: 0; display: flex; }
+.split-divider { flex: none; width: 5px; margin: 0 -2px; z-index: 5; cursor: col-resize; background: transparent; position: relative; }
+.split-divider::after { content: ""; position: absolute; inset: 0 2px; background: var(--line-strong); }
+.split-divider.col { width: auto; height: 5px; margin: -2px 0; cursor: row-resize; }
+.split-divider.col::after { inset: 2px 0; }
+.split-divider:hover::after, .split-divider:focus-visible::after { background: var(--accent); }
+.drop-zone { position: absolute; z-index: 8; pointer-events: none; background: color-mix(in srgb, var(--accent) 22%, transparent); border: 2px solid var(--accent); border-radius: 6px; }
+.drop-zone.z-center { inset: 8px; }
+.drop-zone.z-left { left: 0; top: 0; bottom: 0; width: 50%; }
+.drop-zone.z-right { right: 0; top: 0; bottom: 0; width: 50%; }
+.drop-zone.z-top { left: 0; right: 0; top: 0; height: 50%; }
+.drop-zone.z-bottom { left: 0; right: 0; bottom: 0; height: 50%; }
+
+.pdf-dialog { width: min(420px, calc(100vw - 32px)); display: grid; gap: 14px; padding: 20px; }
+.pdf-dialog h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.pdf-grid { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; align-items: center; }
+.pdf-grid select, .pdf-scale input { height: 30px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--raised); color: var(--text); font: inherit; }
+.pdf-scale input { width: 70px; }
+.pdf-scale { display: inline-flex; align-items: center; gap: 6px; justify-self: end; }
+.pdf-note { margin: 0; font-size: 12px; }
+.pdf-dialog .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ───── print layout (PDF export): the light theme whatever the app theme, generated from tokens.css and editor.css ───── */
+.print-root {
+  --sidebar: #f4f4f5;
+  --bg: #fafafa;
+  --card: #ffffff;
+  --raised: #f4f4f5;
+  --raised-2: #ececee;
+  --line: rgba(23, 23, 23, 0.08);
+  --line-strong: rgba(23, 23, 23, 0.14);
+  --text: #171717;
+  --text-2: #525252;
+  --muted: #737373;
+  --ink: #171717;
+  --on-ink: #ffffff;
+  --ink-hover: #2e2e2e;
+  --accent: var(--app-accent-light);
+  --accent-text: var(--app-accent-text-light);
+  --on-accent: var(--app-on-accent-light);
+  --ok: #16a34a;
+  --ok-text: #15803d;
+  --warn: #b7791f;
+  --warn-text: #8a5a0b;
+  --bad: #dc2626;
+  --bad-text: #b91c1c;
+  --on-bad: #ffffff;
+  --btn-highlight: none;
+  --hover-mix: #000;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.06);
+  --backdrop: rgba(23, 23, 23, 0.32);
+  --tok-keyword: #8a2fa8;
+  --tok-string: #2a7a3b;
+  --tok-number: #b45309;
+  --tok-comment: #737373;
+  --tok-fn: #1d5fc4;
+  --tok-type: #0e7490;
+  --tok-prop: #9a3412;
+  --tok-punct: #525252;
+  --tok-tagname: #b91c1c;
+  --callout-note: #2b6cb0;
+  --callout-info: #2b6cb0;
+  --callout-tip: #0f8a8a;
+  --callout-success: #1a8f4a;
+  --callout-question: #b7791f;
+  --callout-warning: #c26a10;
+  --callout-failure: #c53030;
+  --callout-danger: #c53030;
+  --callout-bug: #c53030;
+  --callout-example: #7c3aed;
+  --callout-quote: #737373;
+  --callout-abstract: #0f8a8a;
+  --callout-todo: #2b6cb0;
+  color-scheme: light;
+  background: #fff;
+  color: #171717;
+  font-family: var(--font);
+}
+#nt-print { display: none; }
+@media print {
+  html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+  body > *:not(#nt-print) { display: none !important; }
+  #nt-print { display: block !important; position: static !important; }
+  .print-root .cm-editor { font-size: 11pt; line-height: 1.55; }
+  .print-root .cm-scroller { overflow: visible !important; }
+  .print-root .cm-line, .print-root tr, .print-root img, .print-root svg, .print-root pre, .print-root .cm-callout, .print-root .cm-embed, .print-root .dv-block, .print-root .cm-mermaid { break-inside: avoid; }
+  .print-root h1, .print-root h2, .print-root h3, .print-root .cm-heading { break-after: avoid; }
+  .print-root table { border-collapse: collapse; }
+  .print-root a { text-decoration: none; }
+}

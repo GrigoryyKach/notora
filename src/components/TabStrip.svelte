@@ -8,11 +8,15 @@
   import { vault } from '../state/vault.svelte';
   import { ws } from '../state/workspace.svelte';
   import type { TabState, ViewMode } from '../types';
+  import type { Leaf } from '../state/panes.svelte';
+  import type { TabsStore } from '../state/tabs.svelte';
   import Icon from './Icon.svelte';
   import { openSearchPanel } from '@codemirror/search';
 
-  const tabs = $derived(ws.tabs.tabs);
-  const active = $derived(ws.tabs.active);
+  let { store, leaf }: { store: TabsStore; leaf: Leaf } = $props();
+
+  const tabs = $derived(store.tabs);
+  const active = $derived(store.active);
 
   let dragId: string | null = null;
   let overIndex = $state<number | null>(null);
@@ -23,24 +27,33 @@
 
   function close(tab: TabState) {
     const path = tab.path;
-    if (ws.tabs.close(tab.id)) {
-      if (!ws.tabs.find(path)) void docs.release(path);
+    if (store.close(tab.id)) {
+      if (!ws.hasPath(path)) void docs.release(path);
     }
+  }
+
+  function openSplitOf(tab: TabState, where: 'right' | 'below') {
+    ws.activateLeaf(leaf.id);
+    ws.openSplit(tab.path, where);
   }
 
   function closeMany(fn: () => void, before: string[]) {
     fn();
-    for (const p of before) if (!ws.tabs.find(p)) void docs.release(p);
+    for (const p of before) if (!ws.hasPath(p)) void docs.release(p);
   }
 
   function tabMenu(e: MouseEvent, tab: TabState) {
     e.preventDefault();
     const items: MenuItem[] = [
       { label: t('tabs.close'), icon: 'x', hint: 'Ctrl+W', disabled: tab.pinned, onclick: () => close(tab) },
-      { label: t('tabs.closeOthers'), onclick: () => closeMany(() => ws.tabs.closeOthers(tab.id), tabs.map((x) => x.path)) },
-      { label: t('tabs.closeRight'), onclick: () => closeMany(() => ws.tabs.closeRight(tab.id), tabs.map((x) => x.path)) },
+      { label: t('tabs.closeOthers'), onclick: () => closeMany(() => store.closeOthers(tab.id), tabs.map((x) => x.path)) },
+      { label: t('tabs.closeRight'), onclick: () => closeMany(() => store.closeRight(tab.id), tabs.map((x) => x.path)) },
       { separator: true },
-      { label: tab.pinned ? t('tabs.unpin') : t('tabs.pin'), icon: 'pin', onclick: () => ws.tabs.togglePin(tab.id) },
+      { label: t('menu.openRight'), icon: 'panelRight', onclick: () => openSplitOf(tab, 'right') },
+      { label: t('menu.openBelow'), icon: 'panelRight', onclick: () => openSplitOf(tab, 'below') },
+      { label: t('menu.openWindow'), icon: 'external', onclick: () => void ops.openWindow(tab.path) },
+      { separator: true },
+      { label: tab.pinned ? t('tabs.unpin') : t('tabs.pin'), icon: 'pin', onclick: () => store.togglePin(tab.id) },
       { label: t('menu.reveal'), icon: 'files', onclick: () => ops.revealInTree(tab.path) },
       { label: t('menu.explorer'), icon: 'external', onclick: () => void ops.showInExplorer(tab.path) },
     ];
@@ -49,12 +62,13 @@
 
   function dragStart(e: DragEvent, tab: TabState) {
     dragId = tab.id;
+    ui.dragTab = { leafId: leaf.id, tabId: tab.id, path: tab.path };
     e.dataTransfer?.setData('text/plain', tab.path);
     if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
   }
 
   function dragOver(e: DragEvent, i: number) {
-    if (!dragId) return;
+    if (!dragId && !ui.dragTab) return;
     e.preventDefault();
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     overIndex = i;
@@ -63,16 +77,25 @@
 
   function drop(e: DragEvent) {
     e.preventDefault();
+    const d = ui.dragTab;
+    if (d && d.leafId !== leaf.id) {
+      // A tab from another pane lands in this tab bar.
+      const at = overIndex === null ? undefined : overIndex + (overSide === 'after' ? 1 : 0);
+      ws.moveTab(d.leafId, d.tabId, leaf.id, 'center', at);
+      dragEnd();
+      return;
+    }
     if (dragId && overIndex !== null) {
       const from = tabs.findIndex((x) => x.id === dragId);
       let to = overIndex + (overSide === 'after' ? 1 : 0);
       if (from < to) to--;
-      ws.tabs.move(dragId, to);
+      store.move(dragId, to);
     }
     dragEnd();
   }
 
   function dragEnd() {
+    ui.dragTab = null;
     dragId = null;
     overIndex = null;
   }
@@ -85,7 +108,6 @@
     if (!active) return;
     const tab = active;
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const soon = t('soon');
     const isNote = tab.kind === 'note';
     const editable = !!bridge.handle && !(isNote && tab.mode === 'reading');
     ui.menu = {
@@ -94,8 +116,9 @@
       alignRight: true,
       items: [
         { label: t('menu.openNewTab'), icon: 'plus', onclick: () => ops.openFile(tab.path, { newTab: true }) },
-        { label: t('menu.openRight'), icon: 'panelRight', disabled: true, hint: soon },
-        { label: t('menu.openWindow'), icon: 'external', disabled: true, hint: soon },
+        { label: t('menu.openRight'), icon: 'panelRight', onclick: () => openSplitOf(tab, 'right') },
+        { label: t('menu.openBelow'), icon: 'panelRight', onclick: () => openSplitOf(tab, 'below') },
+        { label: t('menu.openWindow'), icon: 'external', onclick: () => void ops.openWindow(tab.path) },
         { separator: true },
         { label: t('menu.rename'), icon: 'rename', hint: 'F2', onclick: () => bridge.handle?.focusTitle() },
         { label: t('menu.moveFile'), icon: 'move', onclick: () => void ops.movePicker([tab.path]) },
@@ -105,7 +128,7 @@
         { label: t('menu.find'), icon: 'search', hint: 'Ctrl+F', disabled: !bridge.handle, onclick: () => bridge.run((h) => openSearchPanel(h.view) && h.view.focus()) },
         { label: t('menu.replace'), icon: 'edit', hint: 'Ctrl+H', disabled: !editable, onclick: () => bridge.run((h) => { openSearchPanel(h.view); setTimeout(() => h.view.dom.querySelector<HTMLInputElement>('input[name=replace]')?.focus(), 0); }) },
         { separator: true },
-        { label: t('menu.pdf'), icon: 'file', disabled: true, hint: soon },
+        { label: t('menu.pdf'), icon: 'file', disabled: !(tab.kind === 'note'), onclick: () => void ops.exportPdf(tab.path) },
         { label: t('menu.explorer'), icon: 'external', onclick: () => void ops.showInExplorer(tab.path) },
         { label: t('menu.reveal'), icon: 'files', onclick: () => ops.revealInTree(tab.path) },
         { separator: true },
@@ -123,8 +146,8 @@
 
 <div class="tabstrip">
   <div class="nav-btns">
-    <button class="icon-btn" title={t('nav.back') + ' (Alt+←)'} aria-label={t('nav.back')} disabled={!ws.tabs.canBack()} onclick={() => ws.tabs.back()}><Icon name="back" size={16} /></button>
-    <button class="icon-btn" title={t('nav.forward') + ' (Alt+→)'} aria-label={t('nav.forward')} disabled={!ws.tabs.canForward()} onclick={() => ws.tabs.forward()}><Icon name="forward" size={16} /></button>
+    <button class="icon-btn" title={t('nav.back') + ' (Alt+←)'} aria-label={t('nav.back')} disabled={!store.canBack()} onclick={() => store.back()}><Icon name="back" size={16} /></button>
+    <button class="icon-btn" title={t('nav.forward') + ' (Alt+→)'} aria-label={t('nav.forward')} disabled={!store.canForward()} onclick={() => store.forward()}><Icon name="forward" size={16} /></button>
   </div>
   <div class="tabs" role="tablist" ondragover={(e) => e.preventDefault()} ondrop={drop}>
     {#each tabs as tab, i (tab.id)}
@@ -132,17 +155,17 @@
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div
         class="tab"
-        class:active={tab.id === ws.tabs.activeId}
+        class:active={tab.id === store.activeId}
         class:pinned={tab.pinned}
         class:before={overIndex === i && overSide === 'before'}
         class:after={overIndex === i && overSide === 'after'}
         role="tab"
-        aria-selected={tab.id === ws.tabs.activeId}
+        aria-selected={tab.id === store.activeId}
         tabindex="0"
         title={tab.path}
         draggable="true"
-        onclick={() => ws.tabs.activate(tab.id)}
-        onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && ws.tabs.activate(tab.id)}
+        onclick={() => store.activate(tab.id)}
+        onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && store.activate(tab.id)}
         onauxclick={(e) => {
           if (e.button === 1) {
             e.preventDefault();
