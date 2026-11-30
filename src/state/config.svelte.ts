@@ -66,3 +66,10 @@ export function forgetVault(path: string) {
   if (cfg.lastVault === path) cfg.lastVault = null;
   saveConfigSoon();
 }
+
+/** Whether the app is showing its dark theme right now (the setting, or the system when it is `system`). */
+export function isDark(): boolean {
+  if (cfg.theme === 'dark') return true;
+  if (cfg.theme === 'light') return false;
+  return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+}

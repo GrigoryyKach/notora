@@ -312,6 +312,910 @@ if __name__ == "__main__":
 "##,
     ),
     (
+        "Canvas/Sketch.excalidraw",
+        r####"{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "notora",
+  "elements": [
+    {
+      "id": "el01",
+      "type": "text",
+      "x": 40,
+      "y": 20,
+      "width": 257.40000000000003,
+      "height": 45.0,
+      "angle": 0,
+      "strokeColor": "#1971c2",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "isDeleted": false,
+      "boundElements": [],
+      "link": null,
+      "locked": false,
+      "text": "Notora canvas",
+      "originalText": "Notora canvas",
+      "fontSize": 36,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true
+    },
+    {
+      "id": "el02",
+      "type": "text",
+      "x": 40,
+      "y": 70,
+      "width": 374.00000000000006,
+      "height": 50.0,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "isDeleted": false,
+      "boundElements": [],
+      "link": null,
+      "locked": false,
+      "text": "Sketch an idea, link it to a note,\nembed a note or an image.",
+      "originalText": "Sketch an idea, link it to a note,\nembed a note or an image.",
+      "fontSize": 20,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true
+    },
+    {
+      "id": "el03",
+      "type": "rectangle",
+      "x": 60,
+      "y": 170,
+      "width": 190,
+      "height": 90,
+      "angle": 0,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "#b2f2bb",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": {
+        "type": 3
+      },
+      "isDeleted": false,
+      "boundElements": [],
+      "link": "[[Projects/Notora roadmap]]",
+      "locked": false
+    },
+    {
+      "id": "el04",
+      "type": "text",
+      "x": 86,
+      "y": 196,
+      "width": 143.0,
+      "height": 50.0,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "isDeleted": false,
+      "boundElements": [],
+      "link": null,
+      "locked": false,
+      "text": "Roadmap\n(linked note)",
+      "originalText": "Roadmap\n(linked note)",
+      "fontSize": 20,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true
+    },
+    {
+      "id": "el05",
+      "type": "ellipse",
+      "x": 340,
+      "y": 160,
+      "width": 170,
+      "height": 110,
+      "angle": 0,
+      "strokeColor": "#e8590c",
+      "backgroundColor": "#ffd8a8",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "isDeleted": false,
+      "boundElements": [],
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "el06",
+      "type": "text",
+      "x": 380,
+      "y": 198,
+      "width": 61.60000000000001,
+      "height": 35.0,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "isDeleted": false,
+      "boundElements": [],
+      "link": null,
+      "locked": false,
+      "text": "Edit",
+      "originalText": "Edit",
+      "fontSize": 28,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true
+    },
+    {
+      "id": "el07",
+      "type": "diamond",
+      "x": 580,
+      "y": 150,
+      "width": 190,
+      "height": 130,
+      "angle": 0,
+      "strokeColor": "#9c36b5",
+      "backgroundColor": "#eebefa",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "isDeleted": false,
+      "boundElements": [],
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "el08",
+      "type": "text",
+      "x": 632,
+      "y": 198,
+      "width": 71.5,
+      "height": 32.5,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "isDeleted": false,
+      "boundElements": [],
+      "link": null,
+      "locked": false,
+      "text": "Ship?",
+      "originalText": "Ship?",
+      "fontSize": 26,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true
+    },
+    {
+      "id": "el09",
+      "type": "arrow",
+      "x": 252,
+      "y": 215,
+      "width": 86,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": {
+        "type": 2
+      },
+      "isDeleted": false,
+      "boundElements": [],
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          86,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "el10",
+      "type": "arrow",
+      "x": 512,
+      "y": 215,
+      "width": 66,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": {
+        "type": 2
+      },
+      "isDeleted": false,
+      "boundElements": [],
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          66,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "el11",
+      "type": "arrow",
+      "x": 675,
+      "y": 282,
+      "width": 0,
+      "height": 70,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": {
+        "type": 2
+      },
+      "isDeleted": false,
+      "boundElements": [],
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          70
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": null,
+      "endBinding": null,
+      "startArrowhead": null,
+      "endArrowhead": "arrow"
+    },
+    {
+      "id": "el12",
+      "type": "rectangle",
+      "x": 590,
+      "y": 360,
+      "width": 170,
+      "height": 70,
+      "angle": 0,
+      "strokeColor": "#e03131",
+      "backgroundColor": "#ffc9c9",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": {
+        "type": 3
+      },
+      "isDeleted": false,
+      "boundElements": [],
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "el13",
+      "type": "text",
+      "x": 622,
+      "y": 380,
+      "width": 100.10000000000001,
+      "height": 32.5,
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "isDeleted": false,
+      "boundElements": [],
+      "link": null,
+      "locked": false,
+      "text": "Release",
+      "originalText": "Release",
+      "fontSize": 26,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true
+    },
+    {
+      "id": "el14",
+      "type": "embeddable",
+      "x": 40,
+      "y": 330,
+      "width": 440,
+      "height": 290,
+      "angle": 0,
+      "strokeColor": "#adb5bd",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "isDeleted": false,
+      "boundElements": [],
+      "link": "notora-note:Cooking/Pasta.md",
+      "locked": false
+    },
+    {
+      "id": "el15",
+      "type": "image",
+      "x": 810,
+      "y": 170,
+      "width": 120,
+      "height": 120,
+      "angle": 0,
+      "strokeColor": "transparent",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "isDeleted": false,
+      "boundElements": [],
+      "link": null,
+      "locked": false,
+      "fileId": "logo1",
+      "status": "saved",
+      "scale": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "el16",
+      "type": "text",
+      "x": 808,
+      "y": 300,
+      "width": 128.70000000000002,
+      "height": 22.5,
+      "angle": 0,
+      "strokeColor": "#495057",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "isDeleted": false,
+      "boundElements": [],
+      "link": null,
+      "locked": false,
+      "text": "A vault image",
+      "originalText": "A vault image",
+      "fontSize": 18,
+      "fontFamily": 5,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": null,
+      "lineHeight": 1.25,
+      "autoResize": true
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#ffffff"
+  },
+  "files": {
+    "logo1": {
+      "mimeType": "image/svg+xml",
+      "id": "logo1",
+      "dataURL": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMTIwIDEyMCI+PHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIHJ4PSIyNiIgZmlsbD0iIzE5MTkxYiIvPjxwYXRoIGQ9Ik0zNCA4NlYzNGw1MiA1MlYzNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZDY1Y2UwIiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg==",
+      "created": 1764500000000
+    }
+  }
+}"####,
+    ),
+    (
+        "Canvas/Roadmap map.canvas",
+        r####"{
+	"nodes": [
+		{
+			"id": "root",
+			"type": "text",
+			"x": 0,
+			"y": -40,
+			"width": 220,
+			"height": 80,
+			"text": "# Notora 1.0",
+			"color": "6"
+		},
+		{
+			"id": "b0",
+			"type": "text",
+			"x": 300,
+			"y": -308,
+			"width": 200,
+			"height": 56,
+			"text": "**Editor**",
+			"color": "1"
+		},
+		{
+			"id": "l0_0",
+			"type": "text",
+			"x": 580,
+			"y": -388,
+			"width": 200,
+			"height": 56,
+			"text": "Live preview",
+			"color": "1"
+		},
+		{
+			"id": "l0_1",
+			"type": "text",
+			"x": 580,
+			"y": -308,
+			"width": 200,
+			"height": 56,
+			"text": "Source mode",
+			"color": "1"
+		},
+		{
+			"id": "l0_2",
+			"type": "text",
+			"x": 580,
+			"y": -228,
+			"width": 200,
+			"height": 56,
+			"text": "Auto-pairs",
+			"color": "1"
+		},
+		{
+			"id": "b1",
+			"type": "text",
+			"x": 300,
+			"y": -108,
+			"width": 200,
+			"height": 56,
+			"text": "**Search**",
+			"color": "2"
+		},
+		{
+			"id": "l1_0",
+			"type": "text",
+			"x": 580,
+			"y": -148,
+			"width": 200,
+			"height": 56,
+			"text": "Operators",
+			"color": "2"
+		},
+		{
+			"id": "l1_1",
+			"type": "text",
+			"x": 580,
+			"y": -68,
+			"width": 200,
+			"height": 56,
+			"text": "Backlinks",
+			"color": "2"
+		},
+		{
+			"id": "b2",
+			"type": "text",
+			"x": 300,
+			"y": 92,
+			"width": 200,
+			"height": 56,
+			"text": "**Data**",
+			"color": "4"
+		},
+		{
+			"id": "l2_0",
+			"type": "text",
+			"x": 580,
+			"y": 12,
+			"width": 200,
+			"height": 56,
+			"text": "Dataview",
+			"color": "4"
+		},
+		{
+			"id": "l2_1",
+			"type": "text",
+			"x": 580,
+			"y": 92,
+			"width": 200,
+			"height": 56,
+			"text": "Bases",
+			"color": "4"
+		},
+		{
+			"id": "l2_2",
+			"type": "text",
+			"x": 580,
+			"y": 172,
+			"width": 200,
+			"height": 56,
+			"text": "Start page",
+			"color": "4"
+		},
+		{
+			"id": "b3",
+			"type": "text",
+			"x": 300,
+			"y": 292,
+			"width": 200,
+			"height": 56,
+			"text": "**Canvas**",
+			"color": "6"
+		},
+		{
+			"id": "l3_0",
+			"type": "text",
+			"x": 580,
+			"y": 252,
+			"width": 200,
+			"height": 56,
+			"text": "Drawings",
+			"color": "6"
+		},
+		{
+			"id": "l3_1",
+			"type": "text",
+			"x": 580,
+			"y": 332,
+			"width": 200,
+			"height": 56,
+			"text": "Boards",
+			"color": "6"
+		}
+	],
+	"edges": [
+		{
+			"id": "eb0",
+			"fromNode": "root",
+			"fromSide": "right",
+			"toNode": "b0",
+			"toSide": "left",
+			"color": "1"
+		},
+		{
+			"id": "el0_0",
+			"fromNode": "b0",
+			"fromSide": "right",
+			"toNode": "l0_0",
+			"toSide": "left",
+			"color": "1"
+		},
+		{
+			"id": "el0_1",
+			"fromNode": "b0",
+			"fromSide": "right",
+			"toNode": "l0_1",
+			"toSide": "left",
+			"color": "1"
+		},
+		{
+			"id": "el0_2",
+			"fromNode": "b0",
+			"fromSide": "right",
+			"toNode": "l0_2",
+			"toSide": "left",
+			"color": "1"
+		},
+		{
+			"id": "eb1",
+			"fromNode": "root",
+			"fromSide": "right",
+			"toNode": "b1",
+			"toSide": "left",
+			"color": "2"
+		},
+		{
+			"id": "el1_0",
+			"fromNode": "b1",
+			"fromSide": "right",
+			"toNode": "l1_0",
+			"toSide": "left",
+			"color": "2"
+		},
+		{
+			"id": "el1_1",
+			"fromNode": "b1",
+			"fromSide": "right",
+			"toNode": "l1_1",
+			"toSide": "left",
+			"color": "2"
+		},
+		{
+			"id": "eb2",
+			"fromNode": "root",
+			"fromSide": "right",
+			"toNode": "b2",
+			"toSide": "left",
+			"color": "4"
+		},
+		{
+			"id": "el2_0",
+			"fromNode": "b2",
+			"fromSide": "right",
+			"toNode": "l2_0",
+			"toSide": "left",
+			"color": "4"
+		},
+		{
+			"id": "el2_1",
+			"fromNode": "b2",
+			"fromSide": "right",
+			"toNode": "l2_1",
+			"toSide": "left",
+			"color": "4"
+		},
+		{
+			"id": "el2_2",
+			"fromNode": "b2",
+			"fromSide": "right",
+			"toNode": "l2_2",
+			"toSide": "left",
+			"color": "4"
+		},
+		{
+			"id": "eb3",
+			"fromNode": "root",
+			"fromSide": "right",
+			"toNode": "b3",
+			"toSide": "left",
+			"color": "6"
+		},
+		{
+			"id": "el3_0",
+			"fromNode": "b3",
+			"fromSide": "right",
+			"toNode": "l3_0",
+			"toSide": "left",
+			"color": "6"
+		},
+		{
+			"id": "el3_1",
+			"fromNode": "b3",
+			"fromSide": "right",
+			"toNode": "l3_1",
+			"toSide": "left",
+			"color": "6"
+		}
+	]
+}"####,
+    ),
+    (
+        "Canvas/Launch plan.canvas",
+        r####"{
+	"nodes": [
+		{
+			"id": "g1",
+			"type": "group",
+			"x": -40,
+			"y": -60,
+			"width": 560,
+			"height": 520,
+			"label": "Build",
+			"color": "4"
+		},
+		{
+			"id": "g2",
+			"type": "group",
+			"x": 640,
+			"y": -60,
+			"width": 520,
+			"height": 520,
+			"label": "Ship",
+			"color": "2"
+		},
+		{
+			"id": "t1",
+			"type": "text",
+			"x": 0,
+			"y": 0,
+			"width": 300,
+			"height": 120,
+			"text": "## Finish the canvas\nDrawings and boards open from the file tree.",
+			"color": "4"
+		},
+		{
+			"id": "f1",
+			"type": "file",
+			"x": 0,
+			"y": 170,
+			"width": 440,
+			"height": 260,
+			"file": "Projects/Notora roadmap.md"
+		},
+		{
+			"id": "t2",
+			"type": "text",
+			"x": 680,
+			"y": 0,
+			"width": 300,
+			"height": 120,
+			"text": "## Write the docs\nReadme, screenshots, a short tour.",
+			"color": "2"
+		},
+		{
+			"id": "l1",
+			"type": "link",
+			"x": 680,
+			"y": 190,
+			"width": 340,
+			"height": 110,
+			"url": "https://jsoncanvas.org/spec/1.0/"
+		},
+		{
+			"id": "f2",
+			"type": "file",
+			"x": 680,
+			"y": 310,
+			"width": 400,
+			"height": 110,
+			"file": "Attachments/logo.svg"
+		},
+		{
+			"id": "t3",
+			"type": "text",
+			"x": 330,
+			"y": 520,
+			"width": 340,
+			"height": 90,
+			"text": "**Release 0.3.0**\nTag it, build it, scan it.",
+			"color": "6"
+		}
+	],
+	"edges": [
+		{
+			"id": "x1",
+			"fromNode": "t1",
+			"fromSide": "right",
+			"toNode": "t2",
+			"toSide": "left",
+			"label": "then",
+			"color": "5"
+		},
+		{
+			"id": "x2",
+			"fromNode": "f1",
+			"fromSide": "bottom",
+			"toNode": "t3",
+			"toSide": "top",
+			"label": "informs",
+			"color": "4"
+		},
+		{
+			"id": "x3",
+			"fromNode": "f2",
+			"fromSide": "bottom",
+			"toNode": "t3",
+			"toSide": "right",
+			"label": "blocks",
+			"color": "1"
+		},
+		{
+			"id": "x4",
+			"fromNode": "t2",
+			"fromSide": "bottom",
+			"toNode": "l1",
+			"toSide": "top"
+		}
+	]
+}"####,
+    ),
+    (
+        "Canvas and board.md",
+        r####"---
+tags: [canvas]
+---
+# Canvas and board
+
+A drawing, shown here as a still picture:
+
+![[Sketch.excalidraw]]
+
+And a board:
+
+![[Launch plan.canvas]]
+"####,
+    ),
+    (
         "Attachments/logo.svg",
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" rx="26" fill="#19191b"/><path d="M34 86V34l52 52V34" fill="none" stroke="#d65ce0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
 "##,

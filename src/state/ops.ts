@@ -7,6 +7,8 @@ import { CODE_LANGUAGES } from '../editor/setup';
 import { insertTemplate as insertTemplateIntoEditor } from '../editor/actions';
 import { tr, t, i18n } from '../i18n/index.svelte';
 import { START_PATH, basename, dirname, extOf, isInside, isMd, join, reparent, stemOf, validateName } from '../lib/paths';
+import { serializeDrawing } from '../lib/excalidrawFile';
+import { serializeCanvas } from '../lib/jsoncanvas';
 import { ancestors, topLevel } from '../lib/tree';
 import type { Bookmark } from '../types';
 import { bridge, setJump } from './bridge.svelte';
@@ -174,6 +176,30 @@ export async function newBase(dir?: string): Promise<void> {
   const content = ['views:', '  - type: table', '    name: ' + t('base.defaultView'), '    order:', '      - file.name', ''].join('\n');
   try {
     const path = await api.newUnique(dir ?? defaultFolder(), t('file.untitled'), '.base', content);
+    await vault.refresh();
+    if (dir) ws.toggleFolder(dir, true);
+    openFile(path, { newTab: true });
+  } catch (e) {
+    fail(e);
+  }
+}
+
+/** A new drawing: an empty Excalidraw canvas. */
+export async function newCanvas(dir?: string): Promise<void> {
+  try {
+    const path = await api.newUnique(dir ?? defaultFolder(), t('file.untitled'), '.excalidraw', serializeDrawing([], {}, {}));
+    await vault.refresh();
+    if (dir) ws.toggleFolder(dir, true);
+    openFile(path, { newTab: true });
+  } catch (e) {
+    fail(e);
+  }
+}
+
+/** A new board: an empty JSON Canvas. */
+export async function newBoard(dir?: string): Promise<void> {
+  try {
+    const path = await api.newUnique(dir ?? defaultFolder(), t('file.untitled'), '.canvas', serializeCanvas({ nodes: [], edges: [] }));
     await vault.refresh();
     if (dir) ws.toggleFolder(dir, true);
     openFile(path, { newTab: true });

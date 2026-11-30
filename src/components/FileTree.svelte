@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { t } from '../i18n/index.svelte';
-  import { basename, dirname, isMd, kindOf, stemOf } from '../lib/paths';
+  import { basename, dirname, isMd, kindOf, labelOf as labelName, stemOf } from '../lib/paths';
   import { canDrop, clickSelect, topLevel, visibleRows, type Row } from '../lib/tree';
   import * as ops from '../state/ops';
   import { ui, type MenuItem } from '../state/ui.svelte';
@@ -104,9 +104,9 @@
       items = [
         { label: t('menu.newNote'), icon: 'filePlus', onclick: () => void ops.newNote(p) },
         { label: t('menu.newFolder'), icon: 'folderPlus', onclick: () => void ops.newFolder(p) },
-        { label: t('menu.newCanvas'), icon: 'edit', disabled: true, hint: soon },
+        { label: t('menu.newCanvas'), icon: 'canvas', onclick: () => void ops.newCanvas(p) },
         { label: t('menu.newCode'), icon: 'fileCode', onclick: () => void ops.newCodeFile(p) },
-        { label: t('menu.newBoard'), icon: 'link', disabled: true, hint: soon },
+        { label: t('menu.newBoard'), icon: 'board', onclick: () => void ops.newBoard(p) },
         { label: t('menu.newBase'), icon: 'list', onclick: () => void ops.newBase(p) },
         { separator: true },
         { label: t('menu.copy'), icon: 'copy', onclick: () => void ops.copyPath(p) },
@@ -251,8 +251,8 @@
     });
   });
 
-  const iconOf = (r: Row) => (r.node.dir ? (ws.expanded.has(r.node.path) ? 'folderOpen' : 'folder') : { note: 'fileText', code: 'fileCode', image: 'image', pdf: 'file', other: 'file', base: 'list', start: 'star' }[kindOf(r.node.path)]);
-  const labelOf = (r: Row) => (r.node.dir || !(isMd(r.node.path) || r.node.path.endsWith('.base')) ? r.node.name : stemOf(r.node.name));
+  const iconOf = (r: Row) => (r.node.dir ? (ws.expanded.has(r.node.path) ? 'folderOpen' : 'folder') : { note: 'fileText', code: 'fileCode', image: 'image', pdf: 'file', other: 'file', base: 'list', start: 'star', canvas: 'canvas', board: 'board' }[kindOf(r.node.path)]);
+  const labelOf = (r: Row) => (r.node.dir ? r.node.name : labelName(r.node.name));
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -279,7 +279,7 @@
       class="tree-row"
       class:selected={!row.node.dir && ui.selection.paths.has(p)}
       class:cursor={ui.treeFocused && ui.treeCursor === p}
-      class:muted={!row.node.dir && kindOf(p) !== 'note' && kindOf(p) !== 'code' && kindOf(p) !== 'base'}
+      class:muted={!row.node.dir && !['note', 'code', 'base', 'canvas', 'board'].includes(kindOf(p))}
       class:drop={row.node.dir && ui.dropTarget === p}
       class:flash={flash === p}
       class:active={ws.tabs.active?.path === p}
@@ -318,7 +318,7 @@
         />
       {:else}
         <span class="tree-name">{labelOf(row)}</span>
-        {#if !row.node.dir && !isMd(p) && kindOf(p) !== 'code' && kindOf(p) !== 'base'}<span class="tree-ext">{p.split('.').pop()}</span>{/if}
+        {#if !row.node.dir && !isMd(p) && !['code', 'base', 'canvas', 'board'].includes(kindOf(p))}<span class="tree-ext">{p.split('.').pop()}</span>{/if}
       {/if}
     </div>
   {:else}

@@ -29,7 +29,7 @@
     placeholder?: string;
   }
 
-  const TABS = ['general', 'editor', 'files', 'daily', 'templates', 'hotkeys', 'start', 'sync', 'about'] as const;
+  const TABS = ['general', 'editor', 'files', 'daily', 'templates', 'hotkeys', 'start', 'canvas', 'board', 'sync', 'about'] as const;
   const SOON = new Set(['sync']);
 
   const defs: Def[] = [
@@ -64,6 +64,13 @@
     { id: 'dailyTemplate', tab: 'daily', control: 'text', scope: 'vault', key: 'dailyTemplate', placeholder: 'Templates/Daily.md' },
 
     { id: 'startOnOpen', tab: 'start', control: 'toggle', scope: 'vault', key: 'startOnOpen' },
+
+    { id: 'canvasGrid', tab: 'canvas', control: 'toggle', scope: 'vault', key: 'canvasGrid' },
+    { id: 'canvasExportBackground', tab: 'canvas', control: 'toggle', scope: 'vault', key: 'canvasExportBackground' },
+    { id: 'canvasExportScale', tab: 'canvas', control: 'select', scope: 'vault', key: 'canvasExportScale', options: [{ value: '1', label: 'scale.1' }, { value: '2', label: 'scale.2' }] },
+
+    { id: 'boardSnap', tab: 'board', control: 'toggle', scope: 'vault', key: 'boardSnap' },
+    { id: 'boardDefaultColor', tab: 'board', control: 'select', scope: 'vault', key: 'boardDefaultColor', options: [{ value: '', label: 'color.none' }, { value: '1', label: 'color.1' }, { value: '2', label: 'color.2' }, { value: '3', label: 'color.3' }, { value: '4', label: 'color.4' }, { value: '5', label: 'color.5' }, { value: '6', label: 'color.6' }] },
 
     { id: 'templatesFolder', tab: 'templates', control: 'text', scope: 'vault', key: 'templatesFolder', placeholder: 'Templates' },
     { id: 'templateDateFormat', tab: 'templates', control: 'date-format', scope: 'vault', key: 'templateDateFormat', placeholder: 'YYYY-MM-DD' },

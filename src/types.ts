@@ -168,6 +168,16 @@ export interface VaultSettings {
   templateTimeFormat: string;
   /** Open the start page in a tab when a vault opens. */
   startOnOpen: boolean;
+  /** Canvas: show the grid in new drawings. */
+  canvasGrid: boolean;
+  /** Canvas: export PNG and SVG with a background. */
+  canvasExportBackground: boolean;
+  /** Canvas: export scale, `1` or `2`. */
+  canvasExportScale: string;
+  /** Board: snap cards to a 20 px grid. */
+  boardSnap: boolean;
+  /** Board: colour of new cards, `''` for none or a preset `1` to `6`. */
+  boardDefaultColor: string;
 }
 
 export interface Bookmark {
@@ -180,7 +190,7 @@ export interface Bookmark {
   children?: Bookmark[];
 }
 
-export type TabKind = 'note' | 'code' | 'image' | 'pdf' | 'other' | 'base' | 'start';
+export type TabKind = 'note' | 'code' | 'image' | 'pdf' | 'other' | 'base' | 'start' | 'canvas' | 'board';
 
 export interface TabState {
   id: string;

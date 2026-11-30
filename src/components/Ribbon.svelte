@@ -22,6 +22,8 @@
       {/if}
       <button class="rbtn" title={t('ribbon.today') + hint('file.today')} aria-label={t('ribbon.today')} onclick={() => void ops.openDaily()}><Icon name="today" size={18} /></button>
       <button class="rbtn" class:on={ui.searchOpen && ws.leftOpen} title={t('ribbon.search') + hint('app.search')} aria-label={t('ribbon.search')} onclick={() => ops.openSearch()}><Icon name="search" size={18} /></button>
+      <button class="rbtn" title={t('menu.newCanvas')} aria-label={t('menu.newCanvas')} onclick={() => void ops.newCanvas()}><Icon name="canvas" size={18} /></button>
+      <button class="rbtn" title={t('menu.newBoard')} aria-label={t('menu.newBoard')} onclick={() => void ops.newBoard()}><Icon name="board" size={18} /></button>
       <button class="rbtn" title={t('ribbon.palette') + ' (Ctrl+P)'} aria-label={t('ribbon.palette')} onclick={() => void commandPalette()}><Icon name="command" size={18} /></button>
     {/if}
   </div>

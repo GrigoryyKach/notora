@@ -122,6 +122,8 @@ export const commands: Command[] = [
   { id: 'file.today', name: 'cmd.today', keys: ['Ctrl+Alt+D'], global: true, needsVault: true, run: ops.openDaily },
   { id: 'file.newNote', name: 'cmd.newNote', keys: ['Ctrl+N'], global: true, needsVault: true, run: () => void ops.newNote() },
   { id: 'file.newFolder', name: 'cmd.newFolder', keys: [], needsVault: true, run: () => void ops.newFolder() },
+  { id: 'file.newCanvas', name: 'cmd.newCanvas', keys: [], needsVault: true, run: () => void ops.newCanvas() },
+  { id: 'file.newBoard', name: 'cmd.newBoard', keys: [], needsVault: true, run: () => void ops.newBoard() },
   { id: 'file.newCode', name: 'cmd.newCode', keys: [], needsVault: true, run: () => void ops.newCodeFile() },
   {
     id: 'file.rename',

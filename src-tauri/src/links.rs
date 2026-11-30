@@ -80,6 +80,16 @@ pub fn plan_move(index: &Index, from: &str, to: &str, fmt: LinkFormat) -> Plan {
         report.links += edits.len();
         rewrites.push((src.clone(), text));
     }
+    // Boards keep file references as plain paths: rewrite those in place.
+    let mut boards: Vec<&String> = index.boards.keys().collect();
+    boards.sort();
+    for src in boards {
+        if let Some((text, n)) = crate::canvas::rewrite_file_refs(src, &index.boards[src].raw, &map) {
+            report.files += 1;
+            report.links += n;
+            rewrites.push((src.clone(), text));
+        }
+    }
     Plan { moves, rewrites, report }
 }
 

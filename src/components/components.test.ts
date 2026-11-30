@@ -148,7 +148,7 @@ describe('file tree', () => {
     expect(items.filter((i) => i.disabled).map((i) => i.label)).toEqual(['Open to the right', 'Open in new window']);
   });
 
-  it('opens the folder menu with search in folder and the disabled later stages', () => {
+  it('opens the folder menu with search in folder and the canvas and board entries enabled', () => {
     show(FileTree);
     target.querySelector<HTMLElement>('[data-path="Projects"]')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }));
     flushSync();
@@ -156,7 +156,7 @@ describe('file tree', () => {
     expect(items.map((i) => i.label)).toEqual([
       'New note', 'New folder', 'New canvas', 'New code file', 'New board', 'New base', 'Make a copy', 'Move folder to…', 'Search in folder', 'Add to bookmarks', 'Show in system explorer', 'Rename', 'Delete',
     ]);
-    expect(items.filter((i) => i.disabled).map((i) => i.label)).toEqual(['New canvas', 'New board']);
+    expect(items.filter((i) => i.disabled)).toEqual([]);
   });
 });
 

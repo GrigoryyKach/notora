@@ -3,7 +3,7 @@
 A fast Markdown workspace, part of the NIMVORO utility suite. Notes are plain `.md` files in a folder you choose (a "vault"). Notora opens an existing Obsidian vault too and never changes its `.obsidian` folder.
 Tauri 2: a Rust core (files, index, search, link updates, watcher) and a Svelte 5 + CodeMirror 6 interface on the system web view. One executable, no telemetry, fully offline.
 
-This is **stage N2** (0.2.1): the core (N1) plus a built-in Dataview, Bases and a start page. Later stages add Excalidraw canvases and boards (N3), a calendar, PDF export, split view and new windows (N4), and backup to your own Google Drive (N5). Entries for them are already in the menus, disabled and marked "Coming soon".
+This is **stage N3** (0.3.0): the core (N1), a built-in Dataview, Bases and a start page (N2), and now drawing canvases (Excalidraw) and boards (JSON Canvas). Later stages add a calendar, PDF export, split view and new windows (N4), and backup to your own Google Drive (N5); their entries are already in the menus, disabled and marked "Coming soon".
 
 ## Platforms
 
@@ -106,6 +106,31 @@ views:
 - Views: `table` and `cards`, each with `name`, `filters`, `order`, `sort` and `limit`. Other view types show a clear message.
 - **Editing cells.** Double-click a frontmatter cell (a checkbox cell toggles on click). The value is written to the note's frontmatter with the code behind the properties table: key order and comments are kept and no other key changes; the value keeps the type of the old one (number, checkbox, list, text). `Ctrl+Z` in the base undoes the last cell edits, and refuses when the note has changed since. File and formula columns are read-only.
 - An invalid base shows an error view with the reason and a button that opens the YAML as text. *Edit as text* is also always in the toolbar.
+
+### Canvas (drawings)
+
+A `.excalidraw` file opens as a drawing board powered by [Excalidraw](https://github.com/excalidraw/excalidraw) (MIT). *New canvas* is in the file and folder menus, the ribbon and the command palette. The files are plain Excalidraw JSON and open in any Excalidraw too.
+
+- **Lazy and offline.** React and Excalidraw are one separate chunk, fetched from the app itself the first time a drawing opens; with no drawing open they cost nothing. Its fonts are bundled (`/excalidraw-assets`), the CDN fallback inside the library is rewritten at build time, and the library browser, collaboration, sharing and the AI features are not in the app. There are no network requests, and the self-test checks that none was made.
+- **Theme and language** follow the app (light or dark; English, Russian, Ukrainian). The grid and the export defaults are in Settings → Canvas.
+- **Saving.** Autosave on the same delay as notes, through the vault API with atomic writes; a change on disk replaces the drawing.
+- **Links.** *Link to note* attaches `[[Note]]` to the selected element; Ctrl+click on the element opens the note. *Embed a note* puts the rendered note on the canvas as a scrollable card, and dropping a note from the file tree does the same. *Insert image* adds an image from the vault. An image pasted or dropped into the drawing is stored inside the `.excalidraw` file, as Excalidraw does.
+- **Export.** PNG (1x or 2x) and SVG, with or without background, written next to the drawing in the vault.
+- **In notes.** `![[drawing.excalidraw]]` shows a still SVG picture of the drawing; the title opens it.
+- **Obsidian Excalidraw (`.excalidraw.md`).** Notora reads those notes, both the `compressed-json` and the plain `json` form, and shows them **read-only** with a *Save as .excalidraw* button. It does not write them back: the plugin's note carries its own text-element ids, embedded-file links and settings, and a rewrite that dropped any of them would damage the drawing in Obsidian. A copy as `.excalidraw` is always safe.
+- **Licences.** Excalidraw and React are MIT. The bundled fonts (Excalifont, Virgil, Cascadia Code, Nunito, Liberation Sans, Lilita One, Comic Shanns) are under the SIL Open Font License or compatible free licences; the CJK font Xiaolai is not bundled, so Chinese text uses a system font.
+- **Index.** Drawings and boards are in the quick switcher and in vault search (their text counts), and links from them show as backlinks of the notes they point at. Renaming a note updates the `file` references in boards in place (drawings keep their `[[links]]` as written).
+
+### Board (JSON Canvas)
+
+A `.canvas` file opens as a board of cards, drawn by Notora itself (SVG for the edges, DOM for the cards, pan and zoom). The format is the open [JSON Canvas 1.0](https://jsoncanvas.org/) used by Obsidian, so boards go both ways. Fields Notora does not know are kept untouched: a board that is opened and saved without edits is byte for byte the same file.
+
+- **Cards:** text (edited inline in the live-preview editor), note and image cards (a note card shows the rendered note and scrolls), link cards (the address as a card; no page is fetched), and groups. Create them by double-click on the board, from the toolbar, or by dragging notes and images from the file tree. A group moves with the cards inside it.
+- **Edges** go from a side of one card to a side of another, with labels, arrow ends and colours; drag from the dots on a selected card, and release on empty ground to make a new card there. The six preset colours and any `#hex` colour work.
+- **Selecting and arranging:** click, Shift/Ctrl+click, Shift+drag for a rectangle, `Ctrl+A`, resize handles, snap to a 20 px grid (Settings → Board), align and distribute, copy, paste, duplicate (`Ctrl+D`), undo and redo (`Ctrl+Z`, `Ctrl+Y`), delete.
+- **Mind map:** with a card selected, `Tab` adds a child, `Enter` adds a sibling (while typing in a card too; `Shift+Enter` is a new line, `Esc` ends the edit), `Shift+Tab` goes to the parent, the arrow keys move to the connected card in that direction, `F2` edits. *Mind map* in the toolbar arranges everything below the selected card as a tree to the right (*Both sides* alternates), animated and without overlaps.
+- **Index.** File cards and wiki links in card text count as backlinks, and the text of cards and labels is searchable.
+- At a low zoom the board draws plain boxes with titles, and only cards near the view are in the DOM; with 500 cards panning and zooming stay at 60 frames per second (see `docs/PERFORMANCE.md`).
 
 ### Start page
 

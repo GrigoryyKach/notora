@@ -12,15 +12,14 @@
 
   function newFileMenu(e: MouseEvent) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const soon = t('soon');
     ui.menu = {
       x: r.left,
       y: r.bottom + 2,
       items: [
         { label: t('menu.newNote'), icon: 'filePlus', onclick: () => void ops.newNote() },
         { label: t('menu.newCode'), icon: 'fileCode', onclick: () => void ops.newCodeFile() },
-        { label: t('menu.newBoard'), icon: 'link', disabled: true, hint: soon },
-        { label: t('menu.newCanvas'), icon: 'edit', disabled: true, hint: soon },
+        { label: t('menu.newBoard'), icon: 'board', onclick: () => void ops.newBoard() },
+        { label: t('menu.newCanvas'), icon: 'canvas', onclick: () => void ops.newCanvas() },
         { label: t('menu.newBase'), icon: 'list', onclick: () => void ops.newBase() },
       ],
     };

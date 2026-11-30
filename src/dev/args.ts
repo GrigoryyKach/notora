@@ -12,6 +12,7 @@
 //   --scroll <px>           scroll the open note by this much
 //   --selftest              run the flows of the app against the vault and write reports/selftest.json
 //   --bench-n2              measure queries, a base with every note and the start page; writes reports/n2perf.json
+//   --bench-n3              pan and zoom a board of 500 cards; writes reports/n3perf.json
 //   --report-startup        write reports/startup.json when the first screen is up
 
 import { api } from '../api';
@@ -63,6 +64,7 @@ export async function runDevArgs(args: string[]): Promise<boolean> {
   const shotName = get('--shot');
   if (shotName) setTimeout(() => void shots(shotName), 1500);
   if (args.includes('--selftest')) setTimeout(() => void import('./selftest').then((m) => m.runSelfTest()), 1500);
+  if (args.includes('--bench-n3')) setTimeout(() => void import('./benchn3').then((m) => m.benchN3()), 1500);
   if (args.includes('--bench-n2')) setTimeout(() => void import('./benchn2').then((m) => m.benchN2()), 1500);
   const bench = get('--bench');
   if (bench) setTimeout(() => void benchTyping(bench), 1200);
@@ -114,6 +116,16 @@ async function shot(name: string) {
       const anchor = name === 'cursor-bold' ? at + 'Write in **live'.length : line.to;
       v.dispatch({ selection: { anchor }, scrollIntoView: true });
       v.focus();
+    }
+  } else if (name === 'board-root') {
+    // Select the root card of the mind map, so its tools show.
+    for (let i = 0; i < 60 && !document.querySelector('.bnode[data-id="root"]'); i++) await wait(100);
+    await wait(500);
+    const el = document.querySelector<HTMLElement>('.bnode[data-id="root"]');
+    if (el) {
+      const r = el.getBoundingClientRect();
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, clientX: r.left + 20, clientY: r.top + 10, pointerId: 1 }));
+      window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, clientX: r.left + 20, clientY: r.top + 10, pointerId: 1 }));
     }
   } else if (name === 'cards') {
     for (let i = 0; i < 40 && !document.querySelector('.base-bar [role=tab]'); i++) await wait(100);

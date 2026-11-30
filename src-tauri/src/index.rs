@@ -6,6 +6,7 @@
 //!
 //! Later stages build on this struct: Dataview and Bases (N2) query `notes`, the start page reads its totals.
 
+use crate::canvas;
 use crate::parse::{self, Link, Parsed};
 use crate::vault::{Entry, Vault};
 use regex::RegexBuilder;
@@ -19,11 +20,19 @@ pub struct Note {
     pub mtime: i64,
 }
 
+/// A canvas or a board: its raw JSON, and its text as the note parser sees it (links, searchable words).
+pub struct Board {
+    pub raw: String,
+    pub note: Note,
+}
+
 #[derive(Default)]
 pub struct Index {
     /// Every non-hidden file of the vault (notes and attachments), by relative path.
     pub files: BTreeMap<String, Entry>,
     pub notes: HashMap<String, Note>,
+    /// `.canvas` boards and `.excalidraw` drawings, by relative path (not notes: Dataview does not list them).
+    pub boards: HashMap<String, Board>,
     /// Lower-case file name (and note name without `.md`) -> paths.
     names: HashMap<String, Vec<String>>,
     /// Lower-case path -> real path.
@@ -143,6 +152,11 @@ impl Index {
             }
         });
         let mut idx = Index { excluded, notes, ..Default::default() };
+        for e in entries.iter().filter(|e| !e.dir && canvas::is_canvas(&e.path) && !excluded_by(&e.path, &idx.excluded)) {
+            if let Some(b) = load_board(vault, &e.path) {
+                idx.boards.insert(e.path.clone(), b);
+            }
+        }
         for e in entries.into_iter().filter(|e| !e.dir) {
             idx.files.insert(e.path.clone(), e);
         }
@@ -224,6 +238,16 @@ impl Index {
                 }
             }
         }
+        for (src, b) in &self.boards {
+            for l in &b.note.parsed.links {
+                if let Some(t) = self.resolve_link(l, src) {
+                    let v = m.entry(t).or_default();
+                    if !v.contains(src) {
+                        v.push(src.clone());
+                    }
+                }
+            }
+        }
         for v in m.values_mut() {
             v.sort();
         }
@@ -266,6 +290,16 @@ impl Index {
                 } else {
                     self.notes.remove(rel);
                 }
+                if canvas::is_canvas(rel) && !excluded_by(rel, &self.excluded) {
+                    match load_board(vault, rel) {
+                        Some(b) => {
+                            self.boards.insert(rel.to_string(), b);
+                        }
+                        None => {
+                            self.boards.remove(rel);
+                        }
+                    }
+                }
                 self.files.insert(rel.to_string(), entry);
             }
             None => {
@@ -274,6 +308,7 @@ impl Index {
                 }
                 self.files.remove(rel);
                 self.notes.remove(rel);
+                self.boards.remove(rel);
             }
         }
     }
@@ -287,6 +322,7 @@ impl Index {
             self.remove_name(&p);
             self.files.remove(&p);
             self.notes.remove(&p);
+            self.boards.remove(&p);
         }
     }
 
@@ -370,7 +406,7 @@ impl Index {
         let mut out = Backlinks::default();
         let Some(me) = self.notes.get(target) else { return out };
         let mut linking: std::collections::HashSet<&str> = std::collections::HashSet::new();
-        let mut sources: Vec<(&String, &Note)> = self.notes.iter().collect();
+        let mut sources: Vec<(&String, &Note)> = self.notes.iter().chain(self.boards.iter().map(|(p, b)| (p, &b.note))).collect();
         sources.sort_by(|a, b| a.0.cmp(b.0));
         for (src, note) in &sources {
             if src.as_str() == target {
@@ -469,6 +505,12 @@ impl Index {
         }
         n
     }
+}
+
+fn load_board(vault: &Vault, rel: &str) -> Option<Board> {
+    let (raw, mtime) = vault.read_text(rel).ok()?;
+    let text = canvas::pseudo_text(rel, &raw)?;
+    Some(Board { raw, note: Note { parsed: parse::parse(&text), text, mtime } })
 }
 
 fn guess_kind(v: &serde_json::Value) -> String {

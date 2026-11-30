@@ -19,6 +19,13 @@ export function stemOf(name: string): string {
 
 export const isMd = (p: string) => extOf(p) === 'md';
 
+/** The name shown for a file: notes, bases, boards and drawings without their extension. */
+export function labelOf(name: string): string {
+  if (/\.excalidraw\.md$/i.test(name)) return name.slice(0, -'.excalidraw.md'.length);
+  if (/\.(md|base|canvas|excalidraw)$/i.test(name)) return stemOf(name);
+  return name;
+}
+
 const IMAGE = new Set(['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'bmp', 'avif', 'ico']);
 export const isImage = (p: string) => IMAGE.has(extOf(p));
 export const isPdf = (p: string) => extOf(p) === 'pdf';
@@ -30,7 +37,12 @@ const CODE = new Set([
 ]);
 export const isCode = (p: string) => CODE.has(extOf(p));
 
-export type FileKind = 'note' | 'code' | 'image' | 'pdf' | 'other' | 'base' | 'start';
+/** `.excalidraw` drawings, and Obsidian's `.excalidraw.md` notes (read-only here). */
+export const isDrawing = (p: string) => /\.excalidraw(\.md)?$/i.test(p);
+/** `.canvas` boards (JSON Canvas). */
+export const isBoard = (p: string) => extOf(p) === 'canvas';
+
+export type FileKind = 'note' | 'code' | 'image' | 'pdf' | 'other' | 'base' | 'start' | 'canvas' | 'board';
 
 /** The pseudo path of the start page tab. */
 export const START_PATH = '::start';
@@ -38,6 +50,8 @@ export const START_PATH = '::start';
 export function kindOf(p: string): FileKind {
   if (p === START_PATH) return 'start';
   if (extOf(p) === 'base') return 'base';
+  if (isDrawing(p)) return 'canvas';
+  if (isBoard(p)) return 'board';
   if (isMd(p)) return 'note';
   if (isImage(p)) return 'image';
   if (isPdf(p)) return 'pdf';

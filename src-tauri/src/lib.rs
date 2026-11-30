@@ -21,6 +21,7 @@ use std::time::Instant;
 use tauri::{Emitter, Manager, PhysicalPosition, PhysicalSize, State, WindowEvent};
 
 pub mod bases;
+pub mod canvas;
 pub mod demo;
 pub mod dql;
 pub mod index;

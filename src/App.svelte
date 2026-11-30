@@ -15,6 +15,8 @@
   import UpdateOverlay from './components/UpdateOverlay.svelte';
   import Viewer from './components/Viewer.svelte';
   import BaseView from './components/BaseView.svelte';
+  import BoardView from './components/BoardView.svelte';
+  import CanvasView from './components/CanvasView.svelte';
   import StartPage from './components/StartPage.svelte';
   import Welcome from './components/Welcome.svelte';
   import { t } from './i18n/index.svelte';
@@ -39,6 +41,8 @@
     if (ui.modal || ui.settingsOpen) return;
     const el = e.target as HTMLElement | null;
     const inText = !!el?.closest?.('input, textarea, select') && !el.closest('.cm-editor');
+    // Plain keys belong to the board and the canvas (F2 renames a card there); combinations still reach the app.
+    if (el?.closest?.('.board, .canvas-body') && !e.ctrlKey && !e.metaKey && !e.altKey) return;
     if (handleKey(e, inText)) {
       e.preventDefault();
       e.stopPropagation();
@@ -201,6 +205,10 @@
               <EditorPane {tab} />
             {:else if tab.kind === 'base'}
               <BaseView {tab} />
+            {:else if tab.kind === 'canvas'}
+              <CanvasView {tab} />
+            {:else if tab.kind === 'board'}
+              <BoardView {tab} />
             {:else if tab.kind === 'start'}
               <StartPage />
             {:else}

@@ -27,6 +27,11 @@ export const defaultSettings: VaultSettings = {
   templateDateFormat: 'YYYY-MM-DD',
   templateTimeFormat: 'HH:mm',
   startOnOpen: true,
+  canvasGrid: false,
+  canvasExportBackground: true,
+  canvasExportScale: '2',
+  boardSnap: true,
+  boardDefaultColor: '',
 };
 
 export const defaultConfig: AppConfig = {

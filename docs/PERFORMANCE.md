@@ -1,4 +1,4 @@
-# Notora performance (version 0.2.1: N1 and N2)
+# Notora performance (version 0.3.0: N1, N2 and N3)
 
 The promise of Notora is speed and low resource use. This file records how it was measured and what came out on the last run, so the next run can be compared with it.
 
@@ -69,3 +69,17 @@ How they were taken:
 - **Idle CPU:** the processor time of the app and its WebView2 processes over 10 seconds, after settling.
 
 **Start-up moved up by about 60 ms** from 0.1.0 (0.55 s to 0.61 s) and memory by about 10 MB: the bundle grew by the query renderer, the base and the start page (1.07 MB, about 345 KB gzip), and the vault opens with a Start tab. The start page's data, the tags and the writing history load after the first screen, not before it. Most of the 0.6 s is WebView2 itself (about 0.34 s before the page starts, 0.12 s for the vault and the first screen). Typing, search and indexing are unchanged within noise.
+
+## N3: canvases and boards
+
+Same machine, same release build, the demo vault.
+
+| Target | Result |
+|---|---|
+| Start-up and memory with no canvas open do not change | 0.57 to 0.60 s to the first paint (0.2.1, measured earlier the same day: 0.73 to 0.79 s, so the difference is the machine, not the build); private working set 104 to 106 MB, the same as 0.2.1 (102 to 106 MB) |
+| A drawing open | Excalidraw loads on demand; with a drawing open the private working set is 124 to 128 MB (about 22 MB more), the start-up figure is unchanged |
+| A board of 500 cards and 480 edges is smooth | panning with all 500 in view (drawn as plain boxes): mean 16.7 ms per frame, p95 16.8 ms, worst 16.8 ms; zooming through the switch to rendered cards: p95 33 ms, worst 33 ms (two frames); panning at 68 % with 60 cards drawn: mean 16.7 ms, p95 16.8 ms. The board opens in 80 to 125 ms |
+
+- **Bundle.** The main chunk is 1,144 KB (1,077 KB in 0.2.1, +67 KB for the board, the canvas shell and the file formats; about 382 KB gzip). Excalidraw, React and ReactDOM are one separate lazy group of chunks: the biggest is 1.28 MB (the library and the English texts), plus 1.8 MB for the font subsetter used when an SVG is exported, 0.72 MB for the rest of React and Excalidraw, and the Russian and Ukrainian texts (31 KB each). The 53 other Excalidraw languages and the Mermaid converter (about 6 MB, only used by Excalidraw's text-to-diagram dialog) are left out at build time. `dist` went from about 2.5 MB to 7.9 MB, the executable from 7.5 MB to 9.2 MB (the assets are compressed inside it); none of this is read until a drawing is opened.
+- **Why the board stays smooth.** Only the cards near the view are in the DOM; the world is one CSS transform, so a pan or a zoom touches no card. Below 30 % zoom a card is a plain box with its title. Rendering a card's Markdown is spread over frames (about 5 ms per frame), so zooming in on a crowded board draws plain text first and fills it in.
+- **How they were taken:** `scripts\run-report.ps1 -Report startup.json -AppArgs '--demo','--report-startup'` (and the same with `--open "Canvas/Sketch.excalidraw"` for the drawing, 6 s settle); `... -Report n3perf.json -AppArgs '--demo','--bench-n3'` makes the 500-card board in the temporary vault, pans and zooms it with synthetic events and times each frame. With the 500-card board open and zoomed the private working set is 380 to 410 MB (500 cards in the DOM plus the rendered ones); an ordinary board is far below that.

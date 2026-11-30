@@ -5,7 +5,11 @@ import { api } from '../api';
 import type { PreviewEnv } from '../editor/env';
 import { mountReader } from '../editor/reader';
 import { sliceForAnchor } from '../lib/anchor';
-import { extOf } from '../lib/paths';
+import { boardToSvg } from '../lib/boardSvg';
+import { readDrawing } from '../lib/excalidrawFile';
+import { parseCanvas } from '../lib/jsoncanvas';
+import { extOf, isBoard, isDrawing } from '../lib/paths';
+import { isDark } from './config.svelte';
 import { t } from '../i18n/index.svelte';
 import * as ops from './ops';
 import { onFilesChanged } from './queries';
@@ -78,6 +82,25 @@ export function makeEnv(path: string, depth = 0): PreviewEnv {
         host.textContent = target;
         host.classList.add('cm-embed-missing');
         return;
+      }
+      if (isDrawing(r) || isBoard(r)) {
+        // A drawing or a board shows as a still picture; the editor for it opens from the title.
+        host.classList.add('cm-embed-drawing');
+        void api
+          .read(r)
+          .then(async ({ text }) => {
+            if (dead) return;
+            if (isBoard(r)) host.innerHTML = boardToSvg(parseCanvas(text));
+            else {
+              const mod = await import('../canvas/host');
+              const svg = await mod.drawingToSvg(readDrawing(r, text), isDark());
+              if (!dead) host.replaceChildren(svg);
+            }
+          })
+          .catch(() => (host.textContent = r));
+        return () => {
+          dead = true;
+        };
       }
       void api
         .read(r)

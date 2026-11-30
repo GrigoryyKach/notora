@@ -304,7 +304,7 @@ pub fn search(index: &Index, q: &str, opts: &Options) -> SearchResult {
     if query.is_empty() {
         return SearchResult::default();
     }
-    let notes: Vec<(&String, &Note)> = index.notes.iter().collect();
+    let notes: Vec<(&String, &Note)> = index.notes.iter().chain(index.boards.iter().map(|(p, b)| (p, &b.note))).collect();
     let threads = if notes.len() > 1500 { std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).clamp(1, 8) } else { 1 };
     let chunk = notes.len().div_ceil(threads).max(1);
     let mut found: Vec<FileResult> = Vec::new();

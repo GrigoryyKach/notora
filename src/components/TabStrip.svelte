@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from '../i18n/index.svelte';
-  import { START_PATH, basename, isMd, kindOf, stemOf } from '../lib/paths';
+  import { START_PATH, basename, kindOf, labelOf as labelName } from '../lib/paths';
   import { bridge } from '../state/bridge.svelte';
   import { docs } from '../state/docs.svelte';
   import * as ops from '../state/ops';
@@ -18,8 +18,8 @@
   let overIndex = $state<number | null>(null);
   let overSide = $state<'before' | 'after'>('before');
 
-  const labelOf = (p: string) => (p === START_PATH ? t('start.tab') : isMd(p) || p.endsWith('.base') ? stemOf(basename(p)) : basename(p));
-  const iconOf = (p: string) => (p === START_PATH ? 'star' : p.endsWith('.base') ? 'list' : kindOf(p) === 'note' ? 'fileText' : kindOf(p) === 'image' ? 'image' : 'fileCode');
+  const labelOf = (p: string) => (p === START_PATH ? t('start.tab') : labelName(basename(p)));
+  const iconOf = (p: string) => (p === START_PATH ? 'star' : p.endsWith('.base') ? 'list' : kindOf(p) === 'canvas' ? 'canvas' : kindOf(p) === 'board' ? 'board' : kindOf(p) === 'note' ? 'fileText' : kindOf(p) === 'image' ? 'image' : 'fileCode');
 
   function close(tab: TabState) {
     const path = tab.path;

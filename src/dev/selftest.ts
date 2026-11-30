@@ -6,6 +6,7 @@ import { docs } from '../state/docs.svelte';
 import { uiSteps } from './uisteps';
 import { uiSteps2 } from './uisteps2';
 import { uiSteps3 } from './uisteps3';
+import { uiSteps4 } from './uisteps4';
 import * as ops from '../state/ops';
 import { vault } from '../state/vault.svelte';
 import { ui } from '../state/ui.svelte';
@@ -142,6 +143,7 @@ export async function runSelfTest(): Promise<void> {
   await uiSteps(check, expect);
   await uiSteps2(check, expect);
   await uiSteps3(check, expect);
+  await uiSteps4(check, expect);
 
   await api.writeReport('selftest.json', JSON.stringify({ ok: steps.every((s) => s.ok), steps }, null, 2));
 }
