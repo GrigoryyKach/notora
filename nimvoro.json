@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "id": "notora",
+  "name": "Notora",
+  "tagline": "A fast Markdown workspace for your notes",
+  "description": "Notora keeps your notes as plain Markdown files in a folder you choose, and is built to open fast and stay light. Write in live preview, link notes with [[wiki links]], search the whole vault in milliseconds, keep daily notes and templates, and edit properties in a table. It opens an existing Obsidian vault without changing it. No telemetry, works fully offline. Runs on Windows and Linux.",
+  "features": [
+    {
+      "title": "Live preview editor",
+      "text": "Syntax hides except on the line you are editing. Callouts, tables, task lists, math, code blocks and embedded images render inline, or switch to reading and source modes."
+    },
+    {
+      "title": "Links that follow your files",
+      "text": "Wiki links, aliases, headings and blocks. Rename or move a note and every link to it is updated. Backlinks, unlinked mentions, outline and tags are one click away."
+    },
+    {
+      "title": "Fast search",
+      "text": "Phrases, exclusions, path:, file:, tag:, line: and regular expressions over thousands of notes, with results as you type."
+    },
+    {
+      "title": "Properties, templates, daily notes",
+      "text": "A property table for the frontmatter, templates with date variables, a daily note from the ribbon or a hotkey, and bookmarks for files, folders, headings and searches."
+    },
+    {
+      "title": "Safe with your files",
+      "text": "Every file operation stays inside the vault, writes are atomic, edits made outside the app never get overwritten silently, and an Obsidian vault is read but its settings are never touched."
+    },
+    {
+      "title": "Light and private",
+      "text": "A small Rust core with the system web view, no telemetry and no network except the optional update check. Every command has a rebindable hotkey."
+    }
+  ],
+  "category": "Productivity",
+  "accent": [
+    "#d65ce0",
+    "#9b2aa6"
+  ],
+  "icon": "assets/icon.png",
+  "screenshots": [
+    "assets/screenshots/1.png",
+    "assets/screenshots/2.png",
+    "assets/screenshots/3.png",
+    "assets/screenshots/4.png"
+  ],
+  "exe": "Notora.exe",
+  "asset": "Notora-win-x64.zip",
+  "platforms": [
+    "windows",
+    "linux"
+  ],
+  "requirements": [
+    "Windows 10/11 x64",
+    "WebView2 runtime (preinstalled on Windows 11)"
+  ],
+  "linux": {
+    "asset": "Notora-linux-x64.tar.gz",
+    "exe": "notora",
+    "requirements": "Linux x86_64 (X11 or Wayland), libwebkit2gtk-4.1 and libgtk-3 (preinstalled on most desktops; on Ubuntu/Debian: sudo apt install libwebkit2gtk-4.1-0)"
+  },
+  "settingsDir": "%APPDATA%\\Notora",
+  "i18n": {
+    "ru": {
+      "tagline": "Быстрое рабочее место для ваших заметок в Markdown",
+      "description": "Notora хранит заметки обычными файлами Markdown в выбранной вами папке и создана так, чтобы быстро открываться и мало весить. Пишите в живом просмотре, связывайте заметки вики-ссылками, ищите по всему хранилищу за миллисекунды, ведите ежедневные заметки и шаблоны, редактируйте свойства в таблице. Готовое хранилище Obsidian открывается без изменений. Без телеметрии, полностью офлайн. Работает в Windows и Linux.",
+      "category": "Продуктивность",
+      "features": [
+        {
+          "title": "Редактор с живым просмотром",
+          "text": "Разметка скрывается везде, кроме строки, которую вы правите. Выноски, таблицы, списки задач, формулы, блоки кода и вставленные изображения рисуются прямо в тексте. Есть режимы чтения и исходного текста."
+        },
+        {
+          "title": "Ссылки идут за файлами",
+          "text": "Вики-ссылки, псевдонимы, заголовки и блоки. Переименуйте или переместите заметку, и все ссылки на неё обновятся. Обратные ссылки, упоминания без ссылки, структура и теги под рукой."
+        },
+        {
+          "title": "Быстрый поиск",
+          "text": "Фразы, исключения, path:, file:, tag:, line: и регулярные выражения по тысячам заметок, результаты по мере набора."
+        },
+        {
+          "title": "Свойства, шаблоны, ежедневные заметки",
+          "text": "Таблица свойств для frontmatter, шаблоны с переменными дат, заметка на сегодня с ленты или по горячей клавише, закладки для файлов, папок, заголовков и поисков."
+        },
+        {
+          "title": "Бережно к вашим файлам",
+          "text": "Любая операция с файлами остаётся внутри хранилища, запись атомарная, правки, сделанные вне приложения, молча не перезаписываются, а настройки хранилища Obsidian читаются, но не трогаются."
+        },
+        {
+          "title": "Лёгкая и приватная",
+          "text": "Небольшое ядро на Rust и системный веб-просмотр, без телеметрии и без сети, кроме необязательной проверки обновлений. У каждой команды есть переназначаемая горячая клавиша."
+        }
+      ],
+      "requirements": [
+        "Windows 10/11 x64",
+        "WebView2 (уже есть в Windows 11)"
+      ],
+      "linux": {
+        "requirements": "Linux x86_64 (X11 или Wayland), libwebkit2gtk-4.1 и libgtk-3 (есть на большинстве рабочих столов; в Ubuntu/Debian: sudo apt install libwebkit2gtk-4.1-0)"
+      }
+    },
+    "uk": {
+      "tagline": "Швидке робоче місце для ваших нотаток у Markdown",
+      "description": "Notora зберігає нотатки звичайними файлами Markdown у вибраній вами теці та створена так, щоб швидко відкриватися й мало важити. Пишіть у живому перегляді, пов’язуйте нотатки вікі-посиланнями, шукайте по всьому сховищу за мілісекунди, ведіть щоденні нотатки та шаблони, редагуйте властивості в таблиці. Готове сховище Obsidian відкривається без змін. Без телеметрії, повністю офлайн. Працює у Windows і Linux.",
+      "category": "Продуктивність",
+      "features": [
+        {
+          "title": "Редактор із живим переглядом",
+          "text": "Розмітка ховається скрізь, окрім рядка, який ви правите. Виноски, таблиці, списки завдань, формули, блоки коду й вставлені зображення малюються просто в тексті. Є режими читання та вихідного тексту."
+        },
+        {
+          "title": "Посилання йдуть за файлами",
+          "text": "Вікі-посилання, псевдоніми, заголовки й блоки. Перейменуйте або перемістіть нотатку, і всі посилання на неї оновляться. Зворотні посилання, згадки без посилання, структура й теги під рукою."
+        },
+        {
+          "title": "Швидкий пошук",
+          "text": "Фрази, виключення, path:, file:, tag:, line: і регулярні вирази по тисячах нотаток, результати в міру набору."
+        },
+        {
+          "title": "Властивості, шаблони, щоденні нотатки",
+          "text": "Таблиця властивостей для frontmatter, шаблони зі змінними дат, нотатка на сьогодні зі стрічки чи гарячою клавішею, закладки для файлів, тек, заголовків і пошуків."
+        },
+        {
+          "title": "Дбайливо до ваших файлів",
+          "text": "Будь-яка операція з файлами лишається всередині сховища, запис атомарний, правки, зроблені поза застосунком, мовчки не перезаписуються, а налаштування сховища Obsidian читаються, але не чіпаються."
+        },
+        {
+          "title": "Легка й приватна",
+          "text": "Невелике ядро на Rust і системний веб-перегляд, без телеметрії та без мережі, окрім необов’язкової перевірки оновлень. Кожна команда має гарячу клавішу, яку можна змінити."
+        }
+      ],
+      "requirements": [
+        "Windows 10/11 x64",
+        "WebView2 (уже є у Windows 11)"
+      ],
+      "linux": {
+        "requirements": "Linux x86_64 (X11 або Wayland), libwebkit2gtk-4.1 і libgtk-3 (є на більшості робочих столів; в Ubuntu/Debian: sudo apt install libwebkit2gtk-4.1-0)"
+      }
+    }
+  }
+}

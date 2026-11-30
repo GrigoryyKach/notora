@@ -1,0 +1,74 @@
+// Thin typed wrappers over the Tauri commands (src-tauri/src/lib.rs). Components never call `invoke` directly,
+// so tests can replace this one module.
+
+import { invoke } from '@tauri-apps/api/core';
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import type {
+  AliasEntry, Backlinks, Entry, IndexStats, InitData, Inserted, LinkFormat, MoveReport, NoteInfo, PropertyInfo, Resolved, SearchResult,
+  TagCount, TrashMode, UpdatePhase, VaultInfo,
+} from './types';
+
+export const REPO = 'GrigoryyKach/notora';
+
+export interface DailyArgs {
+  folder: string;
+  format: string;
+  template: string;
+  dateFormat: string;
+  timeFormat: string;
+  lang: string;
+}
+
+export const api = {
+  init: () => invoke<InitData>('init_state'),
+  saveConfig: (text: string) => invoke<void>('save_config', { text }),
+  writeReport: (name: string, text: string) => invoke<void>('write_report', { name, text }),
+  showWindow: () => invoke<void>('show_window'),
+  demoVault: () => invoke<string>('demo_vault'),
+  exit: () => invoke<void>('exit_app'),
+  openUrl: (url: string) => invoke<void>('open_url', { url }),
+  openLink: (url: string) => invoke<void>('open_link', { url }),
+
+  vaultOpen: (path: string, excluded: string[]) => invoke<VaultInfo>('vault_open', { path, excluded }),
+  vaultCreate: (path: string) => invoke<VaultInfo>('vault_create', { path }),
+  vaultClose: () => invoke<void>('vault_close'),
+  list: () => invoke<Entry[]>('vault_list'),
+  read: (path: string) => invoke<{ text: string; mtime: number }>('vault_read', { path }),
+  readBytes: async (path: string): Promise<Uint8Array> => new Uint8Array(await invoke<ArrayBuffer>('vault_read_bytes', { path })),
+  write: (path: string, text: string) => invoke<number>('vault_write', { path, text }),
+  writeBytes: (path: string, bytes: number[]) => invoke<void>('vault_write_bytes', { path, bytes }),
+  createFile: (path: string, content: string) => invoke<void>('vault_create_file', { path, content }),
+  createDir: (path: string) => invoke<void>('vault_create_dir', { path }),
+  newUnique: (dir: string, base: string, ext: string, content: string) => invoke<string>('vault_new_unique', { dir, base, ext, content }),
+  exists: (path: string) => invoke<boolean>('vault_exists', { path }),
+  move: (from: string, to: string, updateLinks: boolean, linkFormat: LinkFormat) => invoke<MoveReport>('vault_move', { from, to, updateLinks, linkFormat }),
+  movePreview: (from: string, to: string, linkFormat: LinkFormat) => invoke<MoveReport>('vault_move_preview', { from, to, linkFormat }),
+  copy: (path: string) => invoke<string>('vault_copy', { path }),
+  remove: (paths: string[], mode: TrashMode, trashFolder: string) => invoke<void>('vault_delete', { paths, mode, trashFolder }),
+  stateRead: (name: string) => invoke<string | null>('vault_state_read', { name }),
+  stateWrite: (name: string, text: string) => invoke<void>('vault_state_write', { name, text }),
+  reveal: (path: string) => invoke<void>('reveal', { path }),
+  openExternal: (path: string) => invoke<void>('vault_open_external', { path }),
+
+  resolve: (target: string, from: string) => invoke<Resolved>('index_resolve', { target, from }),
+  backlinks: (path: string) => invoke<Backlinks>('index_backlinks', { path }),
+  tags: () => invoke<TagCount[]>('index_tags'),
+  aliases: () => invoke<AliasEntry[]>('index_aliases'),
+  properties: () => invoke<PropertyInfo[]>('index_properties'),
+  noteInfo: (path: string) => invoke<NoteInfo>('index_note_info', { path }),
+  setExcluded: (excluded: string[]) => invoke<void>('index_set_excluded', { excluded }),
+  indexStats: () => invoke<IndexStats>('index_stats'),
+  search: (query: string, matchCase: boolean) => invoke<SearchResult>('vault_search', { query, options: { matchCase, limit: 200 } }),
+
+  templateInsert: (template: string, noteText: string, title: string, dateFormat: string, timeFormat: string, lang: string) =>
+    invoke<Inserted>('template_insert', { template, noteText, title, args: { dateFormat, timeFormat, lang } }),
+  dailyOpen: (args: DailyArgs) => invoke<{ path: string; created: boolean }>('daily_open', { args }),
+  formatDate: (format: string, lang: string) => invoke<string>('format_date', { format, lang }),
+
+  checkUpdate: () => invoke<{ tag: string; url: string } | null>('check_update'),
+  applyUpdate: () => invoke<'launcher' | 'self' | 'page'>('apply_update'),
+  updatePhase: () => invoke<UpdatePhase>('update_phase'),
+};
+
+export const onVaultChanged = (f: (paths: string[]) => void): Promise<UnlistenFn> => listen<string[]>('vault-changed', (e) => f(e.payload));
+export const onIndexReady = (f: (s: IndexStats) => void): Promise<UnlistenFn> => listen<IndexStats>('index-ready', (e) => f(e.payload));

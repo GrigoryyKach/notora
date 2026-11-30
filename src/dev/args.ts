@@ -1,0 +1,143 @@
+// Command-line switches for tests, screenshots and measurements. They only work with a temporary data
+// folder (`NOTORA_DATA_DIR`) and a temporary vault, and none of them is needed by normal use:
+//   --demo                  open the generated demo vault
+//   --vault <folder>        open this folder as the vault
+//   --open <note>           open a note of the vault
+//   --mode <live|source|reading>
+//   --theme <system|light|dark>   --lang <en|ru|uk>
+//   --search <query>        show the vault search with this query
+//   --settings [tab]        open Settings
+//   --shot <name[,name]>    script the screen for a screenshot (see `shot`)
+//   --bench <note>          measure typing in a long note and write reports/typing.json
+//   --scroll <px>           scroll the open note by this much
+//   --selftest              run the flows of the app against the vault and write reports/selftest.json
+//   --report-startup        write reports/startup.json when the first screen is up
+
+import { api } from '../api';
+import { isLang } from '../i18n/index.svelte';
+import { bridge } from '../state/bridge.svelte';
+import { applyTheme, cfg, setLanguage } from '../state/config.svelte';
+import * as ops from '../state/ops';
+import { ui } from '../state/ui.svelte';
+import { vault } from '../state/vault.svelte';
+import { ws } from '../state/workspace.svelte';
+import type { ThemeChoice, ViewMode } from '../types';
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export async function runDevArgs(args: string[]): Promise<boolean> {
+  const get = (k: string) => {
+    const i = args.indexOf(k);
+    return i >= 0 && i + 1 < args.length && !args[i + 1].startsWith('--') ? args[i + 1] : undefined;
+  };
+  const theme = get('--theme');
+  if (theme === 'light' || theme === 'dark' || theme === 'system') {
+    cfg.theme = theme as ThemeChoice;
+    applyTheme();
+  }
+  const lang = get('--lang');
+  if (isLang(lang)) setLanguage(lang);
+
+  let path = get('--vault');
+  if (args.includes('--demo')) path = await api.demoVault();
+  if (!path) {
+    const shotName = get('--shot');
+    if (shotName) setTimeout(() => void shots(shotName), 900);
+    return false;
+  }
+  await ops.openVault(path);
+  const open = get('--open');
+  if (open) ops.openFile(open);
+  const mode = get('--mode');
+  if ((mode === 'live' || mode === 'source' || mode === 'reading') && ws.tabs.active) ws.tabs.active.mode = mode as ViewMode;
+  const scrollTo = get('--scroll');
+  if (scrollTo) setTimeout(() => void (document.querySelector('.note-scroll') as HTMLElement | null)?.scrollTo(0, Number(scrollTo)), 1300);
+  const q = get('--search');
+  if (q) ops.openSearch(q);
+  if (args.includes('--settings')) {
+    ui.settingsTab = get('--settings') ?? 'general';
+    ui.settingsOpen = true;
+  }
+  const shotName = get('--shot');
+  if (shotName) setTimeout(() => void shots(shotName), 1500);
+  if (args.includes('--selftest')) setTimeout(() => void import('./selftest').then((m) => m.runSelfTest()), 1500);
+  const bench = get('--bench');
+  if (bench) setTimeout(() => void benchTyping(bench), 1200);
+  return true;
+}
+
+const q = <T extends Element>(sel: string) => document.querySelector<T>(sel);
+
+async function shots(names: string) {
+  for (const n of names.split(',')) {
+    await shot(n);
+    await wait(400);
+  }
+}
+
+/** Opens a menu or panel the way a click would, so a screenshot can show it. Events are synthetic DOM events inside this window. */
+async function shot(name: string) {
+  if (name === 'more-menu') {
+    q<HTMLButtonElement>('.view-actions button[aria-haspopup]')?.click();
+  } else if (name === 'folder-menu') {
+    const row = q<HTMLElement>('.tree-row[data-path="Projects"]') ?? q<HTMLElement>('.tree-row[data-path]');
+    if (row) {
+      const r = row.getBoundingClientRect();
+      row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 60, clientY: r.top + 10 }));
+    }
+  } else if (name === 'file-menu') {
+    const row = q<HTMLElement>('.tree-row[data-path="Welcome.md"]');
+    if (row) {
+      const r = row.getBoundingClientRect();
+      row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 60, clientY: r.top + 10 }));
+    }
+  } else if (name === 'new-menu') {
+    q<HTMLButtonElement>('.panel-tools button[aria-haspopup]')?.click();
+  } else if (name === 'expand') {
+    ws.expandAll(vault.folders);
+  } else if (name === 'palette') {
+    const { commandPalette } = await import('../state/commands');
+    void commandPalette();
+  } else if (name === 'switcher') {
+    const { quickSwitcher } = await import('../state/commands');
+    void quickSwitcher();
+  } else if (name === 'hotkeys') {
+    ui.settingsTab = 'hotkeys';
+    ui.settingsOpen = true;
+  }
+}
+
+/** Types into a long note and reports how long the editor takes per keystroke. */
+async function benchTyping(note: string) {
+  ops.openFile(note);
+  for (let i = 0; i < 100 && bridge.handle?.path !== note; i++) await wait(100);
+  const view = bridge.handle?.view;
+  if (!view) {
+    await api.writeReport('typing.json', JSON.stringify({ error: 'no editor' }));
+    return;
+  }
+  const out: Record<string, unknown> = { lines: view.state.doc.lines };
+  for (const mode of ['live', 'source'] as ViewMode[]) {
+    if (ws.tabs.active) ws.tabs.active.mode = mode;
+    await wait(600);
+    const mid = view.state.doc.line(Math.floor(view.state.doc.lines / 2)).to;
+    view.dispatch({ selection: { anchor: mid }, scrollIntoView: true });
+    await wait(300);
+    const dispatch: number[] = [];
+    const frame: number[] = [];
+    for (let i = 0; i < 150; i++) {
+      const t0 = performance.now();
+      const head = view.state.selection.main.head;
+      view.dispatch({ changes: { from: head, insert: 'x' }, selection: { anchor: head + 1 }, userEvent: 'input.type' });
+      dispatch.push(performance.now() - t0);
+      await new Promise<void>((r) => requestAnimationFrame(() => r()));
+      frame.push(performance.now() - t0);
+    }
+    const stat = (a: number[]) => {
+      const s = [...a].sort((x, y) => x - y);
+      return { mean: +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2), p95: +s[Math.floor(s.length * 0.95)].toFixed(2), max: +s[s.length - 1].toFixed(2) };
+    };
+    out[mode] = { dispatchMs: stat(dispatch), toNextFrameMs: stat(frame) };
+  }
+  await api.writeReport('typing.json', JSON.stringify(out, null, 2));
+}

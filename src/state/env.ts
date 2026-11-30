@@ -1,0 +1,103 @@
+// The editor's view of the app (`PreviewEnv`): link resolution against the vault, images from the vault as
+// blob URLs, embedded notes, KaTeX, and what a click on a link or tag does.
+
+import { api } from '../api';
+import type { PreviewEnv } from '../editor/env';
+import { mountReader } from '../editor/reader';
+import { sliceForAnchor } from '../lib/anchor';
+import { extOf } from '../lib/paths';
+import * as ops from './ops';
+import { ui } from './ui.svelte';
+import { vault } from './vault.svelte';
+
+const MIME: Record<string, string> = {
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml', webp: 'image/webp', bmp: 'image/bmp', avif: 'image/avif', ico: 'image/x-icon', pdf: 'application/pdf',
+};
+
+const urls = new Map<string, Promise<string | null>>();
+
+/** A blob URL for a vault file (cached until the file changes). */
+export function fileUrl(path: string): Promise<string | null> {
+  let p = urls.get(path);
+  if (!p) {
+    p = api
+      .readBytes(path)
+      .then((bytes) => URL.createObjectURL(new Blob([bytes as BlobPart], { type: MIME[extOf(path)] ?? 'application/octet-stream' })))
+      .catch(() => null);
+    urls.set(path, p);
+  }
+  return p;
+}
+
+/** Called for paths that changed on disk: their cached images are reloaded next time. */
+export function forgetFileUrls(paths: string[]) {
+  for (const p of paths) {
+    const old = urls.get(p);
+    if (old) void old.then((u) => u && URL.revokeObjectURL(u));
+    urls.delete(p);
+  }
+}
+
+let katex: Promise<typeof import('katex').default> | null = null;
+
+function loadKatex() {
+  katex ??= Promise.all([import('katex'), import('katex/dist/katex.min.css')]).then(([m]) => m.default);
+  return katex;
+}
+
+export function renderMath(host: HTMLElement, tex: string, display: boolean) {
+  host.textContent = tex;
+  host.classList.add('cm-math-pending');
+  void loadKatex()
+    .then((k) => {
+      host.textContent = '';
+      k.render(tex, host, { displayMode: display, throwOnError: false, output: 'html', strict: 'ignore', trust: false });
+      host.classList.remove('cm-math-pending');
+    })
+    .catch(() => undefined);
+}
+
+/** The environment for the editor showing `path` (or for a note embedded in it, at `depth` > 0). */
+export function makeEnv(path: string, depth = 0): PreviewEnv {
+  return {
+    reading: false,
+    depth,
+    path,
+    isResolved: (target) => vault.links.resolve(target, path).path !== null,
+    imageUrl: async (target) => {
+      const r = vault.links.resolve(target, path).path;
+      return r ? fileUrl(r) : null;
+    },
+    mountEmbed(host, target, anchor, d) {
+      let cleanup: (() => void) | null = null;
+      let dead = false;
+      const r = vault.links.resolve(target, path).path;
+      if (!r) {
+        host.textContent = target;
+        host.classList.add('cm-embed-missing');
+        return;
+      }
+      void api
+        .read(r)
+        .then(({ text }) => {
+          if (dead) return;
+          cleanup = mountReader(host, sliceForAnchor(text, anchor), makeEnv(r, d));
+        })
+        .catch(() => (host.textContent = target));
+      return () => {
+        dead = true;
+        cleanup?.();
+      };
+    },
+    renderMath,
+    openLink: (target, anchor, newTab) => void ops.openLink(target, anchor, newTab, path),
+    openUrl: (url) => void api.openLink(url),
+    openTag: (tag) => ops.openSearch(`tag:${tag}`),
+    hoverLink: (target, anchor, rect) => {
+      ui.hover = { target, anchor, rect, from: path };
+    },
+    hoverEnd: () => {
+      ui.hover = null;
+    },
+  };
+}

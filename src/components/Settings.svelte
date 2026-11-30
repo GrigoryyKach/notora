@@ -1,0 +1,350 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { api } from '../api';
+  import { i18n, LANGS, t, tr, type Key } from '../i18n/index.svelte';
+  import { comboOf, conflicts, formatCombo, isUsable } from '../lib/hotkeys';
+  import { stemOf, basename } from '../lib/paths';
+  import { allBindings, commandById, commands, effectiveKeys } from '../state/commands';
+  import { applyTheme, cfg, saveConfigSoon, setLanguage } from '../state/config.svelte';
+  import { ui } from '../state/ui.svelte';
+  import { checkNow, startUpdate, upd } from '../state/update.svelte';
+  import { vault } from '../state/vault.svelte';
+  import type { VaultSettings } from '../types';
+  import Icon from './Icon.svelte';
+
+  type Control = 'select' | 'toggle' | 'number' | 'text' | 'lines' | 'date-format';
+  interface Def {
+    id: string;
+    tab: string;
+    control: Control;
+    /** Where the value lives: the app config or the vault settings. */
+    scope: 'app' | 'vault';
+    key: string;
+    options?: { value: string; label: Key }[];
+    min?: number;
+    max?: number;
+    step?: number;
+    show?: () => boolean;
+    placeholder?: string;
+  }
+
+  const TABS = ['general', 'editor', 'files', 'daily', 'templates', 'hotkeys', 'start', 'sync', 'about'] as const;
+  const SOON = new Set(['start', 'sync']);
+
+  const defs: Def[] = [
+    { id: 'language', tab: 'general', control: 'select', scope: 'app', key: 'language', options: LANGS.map((l) => ({ value: l.id, label: ('lang.' + l.id) as Key })) },
+    { id: 'theme', tab: 'general', control: 'select', scope: 'app', key: 'theme', options: [{ value: 'system', label: 'theme.system' }, { value: 'light', label: 'theme.light' }, { value: 'dark', label: 'theme.dark' }] },
+    { id: 'startup', tab: 'general', control: 'select', scope: 'app', key: 'startup', options: [{ value: 'last', label: 'startup.last' }, { value: 'welcome', label: 'startup.welcome' }] },
+    { id: 'checkUpdates', tab: 'general', control: 'toggle', scope: 'app', key: 'checkUpdates' },
+
+    { id: 'defaultMode', tab: 'editor', control: 'select', scope: 'vault', key: 'defaultMode', options: [{ value: 'live', label: 'mode.live' }, { value: 'source', label: 'mode.source' }, { value: 'reading', label: 'mode.reading' }] },
+    { id: 'fontFamily', tab: 'editor', control: 'text', scope: 'vault', key: 'fontFamily', placeholder: 'IBM Plex Sans' },
+    { id: 'fontSize', tab: 'editor', control: 'number', scope: 'vault', key: 'fontSize', min: 10, max: 32, step: 1 },
+    { id: 'lineWidth', tab: 'editor', control: 'number', scope: 'vault', key: 'lineWidth', min: 400, max: 2000, step: 20 },
+    { id: 'monoSource', tab: 'editor', control: 'toggle', scope: 'vault', key: 'monoSource' },
+    { id: 'spellcheck', tab: 'editor', control: 'toggle', scope: 'vault', key: 'spellcheck' },
+    { id: 'autosaveMs', tab: 'editor', control: 'number', scope: 'vault', key: 'autosaveMs', min: 200, max: 10000, step: 100 },
+    { id: 'linkFormat', tab: 'editor', control: 'select', scope: 'vault', key: 'linkFormat', options: [{ value: 'shortest', label: 'link.shortest' }, { value: 'relative', label: 'link.relative' }, { value: 'absolute', label: 'link.absolute' }] },
+    { id: 'updateLinksOnRename', tab: 'editor', control: 'toggle', scope: 'vault', key: 'updateLinksOnRename' },
+    { id: 'newNoteFolder', tab: 'editor', control: 'select', scope: 'vault', key: 'newNoteFolder', options: [{ value: 'root', label: 'folder.root' }, { value: 'current', label: 'folder.current' }, { value: 'fixed', label: 'folder.fixed' }] },
+    { id: 'newNoteFixed', tab: 'editor', control: 'text', scope: 'vault', key: 'newNoteFixed', show: () => vault.settings.newNoteFolder === 'fixed' || vault.settings.unresolvedFolder === 'fixed', placeholder: 'Inbox' },
+    { id: 'unresolvedFolder', tab: 'editor', control: 'select', scope: 'vault', key: 'unresolvedFolder', options: [{ value: 'same', label: 'folder.same' }, { value: 'root', label: 'folder.root' }, { value: 'fixed', label: 'folder.fixed' }] },
+
+    { id: 'attachmentsFolder', tab: 'files', control: 'text', scope: 'vault', key: 'attachmentsFolder', placeholder: 'Attachments' },
+    { id: 'excludedFolders', tab: 'files', control: 'lines', scope: 'vault', key: 'excludedFolders' },
+    { id: 'trashMode', tab: 'files', control: 'select', scope: 'vault', key: 'trashMode', options: [{ value: 'system', label: 'trash.system' }, { value: 'folder', label: 'trash.folder' }, { value: 'permanent', label: 'trash.permanent' }] },
+    { id: 'trashFolder', tab: 'files', control: 'text', scope: 'vault', key: 'trashFolder', show: () => vault.settings.trashMode === 'folder', placeholder: '.trash' },
+    { id: 'confirmDelete', tab: 'files', control: 'toggle', scope: 'vault', key: 'confirmDelete' },
+
+    { id: 'dailyFolder', tab: 'daily', control: 'text', scope: 'vault', key: 'dailyFolder', placeholder: 'Daily' },
+    { id: 'dailyFormat', tab: 'daily', control: 'date-format', scope: 'vault', key: 'dailyFormat', placeholder: 'YYYY-MM-DD' },
+    { id: 'dailyTemplate', tab: 'daily', control: 'text', scope: 'vault', key: 'dailyTemplate', placeholder: 'Templates/Daily.md' },
+
+    { id: 'templatesFolder', tab: 'templates', control: 'text', scope: 'vault', key: 'templatesFolder', placeholder: 'Templates' },
+    { id: 'templateDateFormat', tab: 'templates', control: 'date-format', scope: 'vault', key: 'templateDateFormat', placeholder: 'YYYY-MM-DD' },
+    { id: 'templateTimeFormat', tab: 'templates', control: 'date-format', scope: 'vault', key: 'templateTimeFormat', placeholder: 'HH:mm' },
+  ];
+
+  let search = $state('');
+  const tab = $derived(ui.settingsTab);
+
+  const nameOf = (d: Def) => tr(`set.${d.id}`);
+  const descOf = (d: Def) => {
+    const k = `set.${d.id}.d`;
+    const v = tr(k);
+    return v === k ? '' : v;
+  };
+
+  const results = $derived.by(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return null;
+    const hit = defs.filter((d) => (nameOf(d) + ' ' + descOf(d)).toLowerCase().includes(q));
+    const extra = 'hotkeys keyboard shortcuts'.includes(q) || t('settings.hotkeys').toLowerCase().includes(q);
+    return { hit, extra };
+  });
+
+  function getValue(d: Def): unknown {
+    return d.scope === 'app' ? (cfg as unknown as Record<string, unknown>)[d.key] : (vault.settings as unknown as Record<string, unknown>)[d.key];
+  }
+
+  function setValue(d: Def, v: unknown) {
+    if (d.scope === 'app') {
+      if (d.key === 'language') setLanguage(v as 'en' | 'ru' | 'uk');
+      else {
+        (cfg as unknown as Record<string, unknown>)[d.key] = v;
+        if (d.key === 'theme') applyTheme();
+        saveConfigSoon();
+      }
+    } else {
+      vault.patchSettings({ [d.key]: v } as Partial<VaultSettings>);
+      if (d.key === 'excludedFolders') void api.setExcluded(v as string[]).then(() => vault.refreshMeta());
+    }
+  }
+
+  // Live samples next to date and time formats.
+  let samples = $state<Record<string, string>>({});
+  $effect(() => {
+    const lang = i18n.lang;
+    for (const d of defs.filter((x) => x.control === 'date-format')) {
+      const f = String(getValue(d) ?? '');
+      void api.formatDate(f, lang).then((s) => (samples[d.id] = s)).catch(() => undefined);
+    }
+  });
+
+  const noteFiles = $derived(vault.notes);
+
+  // ───────────── hotkeys ─────────────
+  let hkSearch = $state('');
+  let recordingId = $state<string | null>(null);
+  let pending = $state<{ id: string; combo: string; clash: string[] } | null>(null);
+
+  const hkList = $derived(commands.filter((c) => !c.hidden || true).filter((c) => t(c.name).toLowerCase().includes(hkSearch.trim().toLowerCase())));
+
+  function startRecord(id: string) {
+    recordingId = id;
+    pending = null;
+    ui.recording = true;
+  }
+
+  function stopRecord() {
+    recordingId = null;
+    ui.recording = false;
+  }
+
+  function onRecordKey(e: KeyboardEvent) {
+    if (!recordingId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      stopRecord();
+      return;
+    }
+    const combo = comboOf(e);
+    if (!combo) return;
+    if (!isUsable(combo)) {
+      ui.toast(t('hotkeys.needModifier'), 'error');
+      return;
+    }
+    const clash = conflicts(combo, recordingId, allBindings());
+    if (clash.length) {
+      pending = { id: recordingId, combo, clash };
+      stopRecord();
+      return;
+    }
+    addKey(recordingId, combo);
+    stopRecord();
+  }
+
+  function addKey(id: string, combo: string) {
+    const c = commandById(id);
+    if (!c) return;
+    const cur = effectiveKeys(c);
+    if (!cur.includes(combo)) cfg.hotkeys[id] = [...cur, combo];
+    saveConfigSoon();
+  }
+
+  function replaceClash() {
+    if (!pending) return;
+    for (const other of pending.clash) {
+      const oc = commandById(other);
+      if (oc) cfg.hotkeys[other] = effectiveKeys(oc).filter((k) => k !== pending!.combo);
+    }
+    addKey(pending.id, pending.combo);
+    pending = null;
+  }
+
+  function removeKey(id: string, combo: string) {
+    const c = commandById(id);
+    if (!c) return;
+    cfg.hotkeys[id] = effectiveKeys(c).filter((k) => k !== combo);
+    saveConfigSoon();
+  }
+
+  function resetOne(id: string) {
+    delete cfg.hotkeys[id];
+    saveConfigSoon();
+  }
+
+  function resetAll() {
+    cfg.hotkeys = {};
+    saveConfigSoon();
+  }
+
+  onMount(() => {
+    window.addEventListener('keydown', onRecordKey, true);
+    return () => {
+      window.removeEventListener('keydown', onRecordKey, true);
+      ui.recording = false;
+    };
+  });
+
+  const close = () => (ui.settingsOpen = false);
+</script>
+
+<svelte:window onkeydown={(e) => e.key === 'Escape' && !recordingId && !ui.modal && !ui.menu && close()} />
+
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="modal-backdrop" onmousedown={(e) => e.target === e.currentTarget && close()}>
+  <div class="modal settings" role="dialog" aria-modal="true" aria-label={t('settings.title')}>
+    <nav class="settings-nav">
+      <div class="settings-search">
+        <Icon name="search" size={13} />
+        <input bind:value={search} placeholder={t('settings.search')} spellcheck="false" aria-label={t('settings.search')} />
+      </div>
+      {#each TABS as id (id)}
+        <button class="snav" class:on={!results && tab === id} disabled={SOON.has(id)} onclick={() => ((ui.settingsTab = id), (search = ''))}>
+          {t(('settings.' + id) as Key)}{#if SOON.has(id)}<span class="soon">{t('soon')}</span>{/if}
+        </button>
+      {/each}
+    </nav>
+    <div class="settings-body">
+      <button class="icon-btn settings-x" aria-label={t('common.close')} title={t('common.close')} onclick={close}><Icon name="x" size={16} /></button>
+
+      {#snippet row(d: Def)}
+        {#if !d.show || d.show()}
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-name">{nameOf(d)}</div>
+              {#if descOf(d)}<div class="set-desc">{descOf(d)}</div>{/if}
+              {#if d.control === 'date-format' && samples[d.id] !== undefined}<div class="set-desc">{t('settings.sample')}: <b>{samples[d.id]}</b></div>{/if}
+            </div>
+            <div class="set-control">
+              {#if d.control === 'select'}
+                <select value={String(getValue(d))} onchange={(e) => setValue(d, e.currentTarget.value)} aria-label={nameOf(d)}>
+                  {#each d.options ?? [] as o (o.value)}<option value={o.value}>{t(o.label)}</option>{/each}
+                </select>
+              {:else if d.control === 'toggle'}
+                <button class="toggle" class:on={!!getValue(d)} role="switch" aria-checked={!!getValue(d)} aria-label={nameOf(d)} onclick={() => setValue(d, !getValue(d))}><span></span></button>
+              {:else if d.control === 'number'}
+                <input class="input num" type="number" min={d.min} max={d.max} step={d.step} value={Number(getValue(d))} aria-label={nameOf(d)} onchange={(e) => setValue(d, Math.max(d.min ?? 0, Math.min(d.max ?? 1e9, Number(e.currentTarget.value) || d.min || 0)))} />
+              {:else if d.control === 'lines'}
+                <textarea class="input" rows="3" spellcheck="false" aria-label={nameOf(d)} value={(getValue(d) as string[]).join('\n')} onchange={(e) => setValue(d, e.currentTarget.value.split('\n').map((s) => s.trim().replace(/^\/+|\/+$/g, '')).filter(Boolean))}></textarea>
+              {:else}
+                <input class="input" type="text" spellcheck="false" placeholder={d.placeholder} aria-label={nameOf(d)} value={String(getValue(d) ?? '')} onchange={(e) => setValue(d, e.currentTarget.value)} list={d.id === 'dailyTemplate' ? 'dl-notes' : undefined} />
+              {/if}
+            </div>
+          </div>
+        {/if}
+      {/snippet}
+
+      {#if results}
+        <h2>{t('settings.results')}</h2>
+        {#each results.hit as d (d.id)}
+          <div class="set-tab-label">{t(('settings.' + d.tab) as Key)}</div>
+          {@render row(d)}
+        {:else}
+          {#if !results.extra}<div class="muted-text">{t('picker.empty')}</div>{/if}
+        {/each}
+        {#if results.extra}
+          <button class="btn" onclick={() => ((ui.settingsTab = 'hotkeys'), (search = ''))}>{t('settings.hotkeys')}</button>
+        {/if}
+      {:else if tab === 'hotkeys'}
+        <h2>{t('settings.hotkeys')}</h2>
+        <div class="hk-tools">
+          <input class="input" bind:value={hkSearch} placeholder={t('hotkeys.search')} spellcheck="false" aria-label={t('hotkeys.search')} />
+          <button class="btn" onclick={resetAll}>{t('hotkeys.resetAll')}</button>
+        </div>
+        {#if pending}
+          <div class="banner warn">
+            <Icon name="alert" size={15} />
+            <span class="grow">{t('hotkeys.conflict', { combo: formatCombo(pending.combo), name: pending.clash.map((c) => t(commandById(c)!.name)).join(', ') })}</span>
+            <button class="btn small" onclick={replaceClash}>{t('hotkeys.replace')}</button>
+            <button class="btn small" onclick={() => (pending = null)}>{t('common.cancel')}</button>
+          </div>
+        {/if}
+        <div class="hk-list">
+          {#each hkList as c (c.id)}
+            <div class="hk-row">
+              <span class="hk-name">{t(c.name)}</span>
+              <span class="hk-keys">
+                {#each effectiveKeys(c) as k (k)}
+                  <span class="kbd">{formatCombo(k)}<button class="kbd-x" aria-label={t('hotkeys.remove')} title={t('hotkeys.remove')} onclick={() => removeKey(c.id, k)}><Icon name="x" size={10} /></button></span>
+                {/each}
+                {#if recordingId === c.id}
+                  <span class="kbd rec">{t('hotkeys.press')}</span>
+                {:else}
+                  <button class="icon-btn" aria-label={t('hotkeys.add')} title={t('hotkeys.add')} onclick={() => startRecord(c.id)}><Icon name="plus" size={13} /></button>
+                {/if}
+              </span>
+              {#if cfg.hotkeys[c.id]}<button class="icon-btn" aria-label={t('hotkeys.reset')} title={t('hotkeys.reset')} onclick={() => resetOne(c.id)}><Icon name="refresh" size={13} /></button>{:else}<span class="spacer"></span>{/if}
+            </div>
+          {/each}
+        </div>
+      {:else if tab === 'about'}
+        <h2>{t('settings.about')}</h2>
+        <div class="set-card">
+          <div class="about-head">
+            <img src="./icon.png" alt="" width="48" height="48" />
+            <div>
+              <div class="set-name">Notora {upd.version}</div>
+              <div class="set-desc">{t('about.text')}</div>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-name">{t('about.updates')}</div>
+              <div class="set-desc">
+                {#if upd.checking}{t('update.checking')}
+                {:else if upd.latest}{t('update.available', { version: upd.latest.tag.replace(/^v/, '') })}
+                {:else if upd.checked && !upd.failed}{t('update.upToDate')}
+                {:else if upd.failed}{t('update.checkFailed')}
+                {:else}{t('update.notChecked')}{/if}
+              </div>
+            </div>
+            <div class="set-control">
+              {#if upd.latest}<button class="btn primary" onclick={() => void startUpdate()}>{t('update.install')}</button>{/if}
+              <button class="btn" disabled={upd.checking} onclick={() => void checkNow()}>{t('update.checkNow')}</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-text">
+              <div class="set-name">{t('about.privacy')}</div>
+              <div class="set-desc">{t('about.privacyText')}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title">{t('support.title')}</div>
+        <div class="set-card">
+          <div class="set-row support-row">
+            <div class="set-text">
+              <div class="set-desc">{t('support.text')}</div>
+              <button class="btn primary small support-btn" onclick={() => void api.openUrl('https://donatello.to/MicsGame')}><Icon name="heart" size={13} />{t('support.button')}</button>
+            </div>
+            <figure class="support-qr">
+              <img src="./support-qr.png" width="128" height="128" alt="https://donatello.to/MicsGame" />
+              <figcaption>{t('support.scan')}</figcaption>
+            </figure>
+          </div>
+        </div>
+      {:else}
+        <h2>{t(('settings.' + tab) as Key)}</h2>
+        {#each defs.filter((d) => d.tab === tab) as d (d.id)}
+          {@render row(d)}
+        {/each}
+        {#if tab === 'editor' && !vault.info}<div class="muted-text">{t('settings.needVault')}</div>{/if}
+      {/if}
+      <datalist id="dl-notes">{#each noteFiles as p (p)}<option value={p}>{stemOf(basename(p))}</option>{/each}</datalist>
+    </div>
+  </div>
+</div>
