@@ -121,7 +121,7 @@ export const commands: Command[] = [
   { id: 'app.openVaultSwitcher', name: 'cmd.vaultSwitcher', keys: [], run: () => void (ws.leftOpen = true) },
   { id: 'file.today', name: 'cmd.today', keys: ['Ctrl+Alt+D'], global: true, needsVault: true, run: ops.openDaily },
   { id: 'file.newNote', name: 'cmd.newNote', keys: ['Ctrl+N'], global: true, needsVault: true, run: () => void ops.newNote() },
-  { id: 'file.newFolder', name: 'cmd.newFolder', keys: [], needsVault: true, run: () => void ops.newFolder('') },
+  { id: 'file.newFolder', name: 'cmd.newFolder', keys: [], needsVault: true, run: () => void ops.newFolder() },
   { id: 'file.newCode', name: 'cmd.newCode', keys: [], needsVault: true, run: () => void ops.newCodeFile() },
   {
     id: 'file.rename',
@@ -129,8 +129,8 @@ export const commands: Command[] = [
     keys: ['F2'],
     needsVault: true,
     run: () => {
-      const sel = [...ui.selection.paths];
-      if (ws.leftOpen && ws.leftTab === 'files' && sel.length === 1 && ui.treeFocused) ui.renaming = sel[0];
+      const target = ui.treeCursor ?? [...ui.selection.paths][0];
+      if (ws.leftOpen && ws.leftTab === 'files' && ui.treeFocused && target) ui.renaming = target;
       else bridge.handle?.focusTitle();
     },
   },

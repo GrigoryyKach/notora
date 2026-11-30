@@ -84,9 +84,43 @@ describe('file tree', () => {
     expect([...ui.selection.paths].sort()).toEqual(['Welcome.md', 'logo.png']);
     click('Ideas/Zettelkasten.md');
     click('Projects/Plan.md', { shiftKey: true });
-    expect([...ui.selection.paths].sort()).toEqual(['Ideas/Zettelkasten.md', 'Projects', 'Projects/Plan.md']);
+    // A range over folders and files selects the files only.
+    expect([...ui.selection.paths].sort()).toEqual(['Ideas/Zettelkasten.md', 'Projects/Plan.md']);
     const selectedRows = rows().filter((r) => r.classList.contains('selected'));
-    expect(selectedRows).toHaveLength(3);
+    expect(selectedRows).toHaveLength(2);
+  });
+
+  it('never selects a folder: a click only opens or closes it, and its menu leaves the selection alone', () => {
+    show(FileTree);
+    const click = (path: string, init: MouseEventInit = {}) => {
+      target.querySelector<HTMLElement>(`[data-path="${path}"]`)!.dispatchEvent(new MouseEvent('click', { bubbles: true, ...init }));
+      flushSync();
+    };
+    click('Welcome.md');
+    expect([...ui.selection.paths]).toEqual(['Welcome.md']);
+    click('Projects');
+    expect(ws.expanded.has('Projects')).toBe(true);
+    expect([...ui.selection.paths]).toEqual(['Welcome.md']);
+    click('Projects', { ctrlKey: true });
+    click('Ideas', { shiftKey: true });
+    expect([...ui.selection.paths]).toEqual(['Welcome.md']);
+    expect(rows().filter((r) => r.classList.contains('selected')).map((r) => r.dataset.path)).toEqual(['Welcome.md']);
+    target.querySelector<HTMLElement>('[data-path="Ideas"]')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+    flushSync();
+    expect(ui.menu?.items.some((i) => i.label === 'New note')).toBe(true);
+    expect([...ui.selection.paths]).toEqual(['Welcome.md']);
+  });
+
+  it('the highlighted file follows the active tab', () => {
+    ws.expandAll(['Projects']);
+    show(FileTree);
+    ws.tabs.open('Projects/Plan.md');
+    flushSync();
+    expect([...ui.selection.paths]).toEqual(['Projects/Plan.md']);
+    expect(rows().filter((r) => r.classList.contains('selected')).map((r) => r.dataset.path)).toEqual(['Projects/Plan.md']);
+    ws.tabs.open('Welcome.md', { newTab: true });
+    flushSync();
+    expect(rows().filter((r) => r.classList.contains('selected')).map((r) => r.dataset.path)).toEqual(['Welcome.md']);
   });
 
   it('opens an inline rename on double click and cancels it with Escape', () => {

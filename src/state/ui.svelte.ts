@@ -58,6 +58,8 @@ class UiStore {
   selection = $state<Selection>(emptySelection());
   renaming = $state<string | null>(null);
   treeFocused = $state(false);
+  /** The row the keyboard is on in the file tree. It can be a folder; the selection never is. */
+  treeCursor = $state<string | null>(null);
   /** A hotkey is being recorded in Settings: the global handler stays out of the way. */
   recording = $state(false);
   dropTarget = $state<string | null>(null);

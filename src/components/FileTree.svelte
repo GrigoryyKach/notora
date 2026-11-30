@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { t } from '../i18n/index.svelte';
   import { basename, dirname, isMd, kindOf, stemOf } from '../lib/paths';
   import { canDrop, clickSelect, topLevel, visibleRows, type Row } from '../lib/tree';
@@ -58,12 +58,20 @@
     ui.renaming = null;
   }
 
+  /** Only files are ever selected; a folder just opens or closes. */
+  const filesOnly = (paths: Iterable<string>) => new Set([...paths].filter((p) => !vault.isFolder(p)));
+
   function onRowClick(e: MouseEvent, row: Row) {
     const p = row.node.path;
-    ui.selection = clickSelect(ui.selection, rows, p, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
+    ui.treeCursor = p;
+    if (row.node.dir) {
+      ws.toggleFolder(p);
+      return;
+    }
+    const next = clickSelect(ui.selection, rows, p, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
+    ui.selection = { paths: filesOnly(next.paths), anchor: next.anchor };
     if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (row.node.dir) ws.toggleFolder(p);
-    else ops.openFile(p);
+    ops.openFile(p);
   }
 
   function onRowAux(e: MouseEvent, row: Row) {
@@ -74,14 +82,16 @@
   }
 
   function selectedFor(row: Row): string[] {
-    return ui.selection.paths.has(row.node.path) ? [...ui.selection.paths] : [row.node.path];
+    return !row.node.dir && ui.selection.paths.has(row.node.path) ? [...ui.selection.paths] : [row.node.path];
   }
 
   function rowMenu(e: MouseEvent, row: Row) {
     e.preventDefault();
     const p = row.node.path;
-    if (!ui.selection.paths.has(p)) ui.selection = { paths: new Set([p]), anchor: p };
-    const sel = topLevel(ui.selection.paths);
+    ui.treeCursor = p;
+    // A folder's menu is about that folder only; it never becomes the selection.
+    if (!row.node.dir && !ui.selection.paths.has(p)) ui.selection = { paths: new Set([p]), anchor: p };
+    const sel = row.node.dir ? [p] : topLevel(ui.selection.paths);
     const soon = t('soon');
     let items: MenuItem[];
     if (sel.length > 1) {
@@ -189,11 +199,17 @@
 
   function onKey(e: KeyboardEvent) {
     if (ui.renaming) return;
-    const cur = rows.findIndex((r) => r.node.path === ui.selection.anchor);
+    const at = ui.treeCursor ?? ui.selection.anchor;
+    const cur = rows.findIndex((r) => r.node.path === at);
     const move = (i: number) => {
       const r = rows[Math.max(0, Math.min(rows.length - 1, i))];
       if (!r) return;
-      ui.selection = e.shiftKey ? clickSelect(ui.selection, rows, r.node.path, { ctrl: false, shift: true }) : { paths: new Set([r.node.path]), anchor: r.node.path };
+      ui.treeCursor = r.node.path;
+      // The keyboard cursor can rest on a folder, but only files are selected.
+      if (!r.node.dir) {
+        const next = e.shiftKey ? clickSelect(ui.selection, rows, r.node.path, { ctrl: false, shift: true }) : { paths: new Set([r.node.path]), anchor: r.node.path };
+        ui.selection = { paths: filesOnly(next.paths), anchor: next.anchor };
+      }
       listEl?.querySelector<HTMLElement>(`[data-path="${CSS.escape(r.node.path)}"]`)?.scrollIntoView({ block: 'nearest' });
     };
     if (e.key === 'ArrowDown') {
@@ -219,11 +235,21 @@
       const r = rows[cur];
       if (r.node.dir) ws.toggleFolder(r.node.path);
       else ops.openFile(r.node.path);
-    } else if (e.key === 'Delete' && ui.selection.paths.size) {
+    } else if (e.key === 'Delete' && cur >= 0) {
       e.preventDefault();
-      void ops.deletePaths([...ui.selection.paths]);
+      const r = rows[cur];
+      void ops.deletePaths(r.node.dir || ui.selection.paths.size === 0 ? [r.node.path] : [...ui.selection.paths]);
     }
   }
+
+  // The highlighted file follows the file of the active tab.
+  $effect(() => {
+    const p = ws.tabs.active?.path;
+    if (!p) return;
+    untrack(() => {
+      if (vault.entries.some((e) => e.path === p && !e.dir)) ui.selection = { paths: new Set([p]), anchor: p };
+    });
+  });
 
   const iconOf = (r: Row) => (r.node.dir ? (ws.expanded.has(r.node.path) ? 'folderOpen' : 'folder') : { note: 'fileText', code: 'fileCode', image: 'image', pdf: 'file', other: 'file', base: 'list', start: 'star' }[kindOf(r.node.path)]);
   const labelOf = (r: Row) => (r.node.dir || !(isMd(r.node.path) || r.node.path.endsWith('.base')) ? r.node.name : stemOf(r.node.name));
@@ -251,13 +277,14 @@
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div
       class="tree-row"
-      class:selected={ui.selection.paths.has(p)}
+      class:selected={!row.node.dir && ui.selection.paths.has(p)}
+      class:cursor={ui.treeFocused && ui.treeCursor === p}
       class:muted={!row.node.dir && kindOf(p) !== 'note' && kindOf(p) !== 'code' && kindOf(p) !== 'base'}
       class:drop={row.node.dir && ui.dropTarget === p}
       class:flash={flash === p}
       class:active={ws.tabs.active?.path === p}
       role="treeitem"
-      aria-selected={ui.selection.paths.has(p)}
+      aria-selected={!row.node.dir && ui.selection.paths.has(p)}
       aria-expanded={row.node.dir ? ws.expanded.has(p) : undefined}
       tabindex="-1"
       data-path={p}

@@ -44,6 +44,8 @@
     { id: 'lineWidth', tab: 'editor', control: 'number', scope: 'vault', key: 'lineWidth', min: 400, max: 2000, step: 20 },
     { id: 'monoSource', tab: 'editor', control: 'toggle', scope: 'vault', key: 'monoSource' },
     { id: 'spellcheck', tab: 'editor', control: 'toggle', scope: 'vault', key: 'spellcheck' },
+    { id: 'autoPairBrackets', tab: 'editor', control: 'toggle', scope: 'vault', key: 'autoPairBrackets' },
+    { id: 'autoPairMarkdown', tab: 'editor', control: 'toggle', scope: 'vault', key: 'autoPairMarkdown' },
     { id: 'autosaveMs', tab: 'editor', control: 'number', scope: 'vault', key: 'autosaveMs', min: 200, max: 10000, step: 100 },
     { id: 'linkFormat', tab: 'editor', control: 'select', scope: 'vault', key: 'linkFormat', options: [{ value: 'shortest', label: 'link.shortest' }, { value: 'relative', label: 'link.relative' }, { value: 'absolute', label: 'link.absolute' }] },
     { id: 'updateLinksOnRename', tab: 'editor', control: 'toggle', scope: 'vault', key: 'updateLinksOnRename' },

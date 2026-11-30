@@ -81,7 +81,8 @@ export async function uiSteps(check: Check, expect: (c: unknown, m: string) => v
   await check('the cursor line shows its syntax', async () => {
     const view = bridge.handle!.view;
     const doc = view.state.doc.toString();
-    const at = doc.indexOf('Link notes with');
+    // The cursor goes inside the link: its marks show, and only its.
+    const at = doc.indexOf('the roadmap]]');
     view.dispatch({ selection: { anchor: at + 3 } });
     await wait(300);
     expect((content()?.textContent ?? '').includes('[[Projects/Notora roadmap|the roadmap]]'), 'syntax hidden on the cursor line');

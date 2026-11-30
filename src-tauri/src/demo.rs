@@ -293,6 +293,25 @@ views:
 "##,
     ),
     (
+        "Code/hello.py",
+        r##"import json
+from pathlib import Path
+
+
+def load_notes(folder: str) -> list[dict]:
+    """Read every Markdown file of a vault into a small record."""
+    notes = []
+    for path in sorted(Path(folder).rglob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        notes.append({"name": path.stem, "words": len(text.split())})
+    return notes
+
+
+if __name__ == "__main__":
+    print(json.dumps(load_notes("."), indent=2))
+"##,
+    ),
+    (
         "Attachments/logo.svg",
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" rx="26" fill="#19191b"/><path d="M34 86V34l52 52V34" fill="none" stroke="#d65ce0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
 "##,

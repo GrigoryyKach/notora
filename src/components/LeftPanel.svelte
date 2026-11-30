@@ -13,17 +13,15 @@
   function newFileMenu(e: MouseEvent) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const soon = t('soon');
-    const folder = ui.selection.paths.size === 1 ? [...ui.selection.paths][0] : '';
-    const dir = vault.isFolder(folder) ? folder : folder.includes('/') ? folder.slice(0, folder.lastIndexOf('/')) : '';
     ui.menu = {
       x: r.left,
       y: r.bottom + 2,
       items: [
-        { label: t('menu.newNote'), icon: 'filePlus', onclick: () => void ops.newNote(dir || undefined) },
-        { label: t('menu.newCode'), icon: 'fileCode', onclick: () => void ops.newCodeFile(dir || undefined) },
+        { label: t('menu.newNote'), icon: 'filePlus', onclick: () => void ops.newNote() },
+        { label: t('menu.newCode'), icon: 'fileCode', onclick: () => void ops.newCodeFile() },
         { label: t('menu.newBoard'), icon: 'link', disabled: true, hint: soon },
         { label: t('menu.newCanvas'), icon: 'edit', disabled: true, hint: soon },
-        { label: t('menu.newBase'), icon: 'list', onclick: () => void ops.newBase(dir || undefined) },
+        { label: t('menu.newBase'), icon: 'list', onclick: () => void ops.newBase() },
       ],
     };
   }
@@ -59,7 +57,7 @@
   {:else if ws.leftTab === 'files'}
     <div class="panel-tools">
       <button class="icon-btn" title={t('tools.newFile')} aria-label={t('tools.newFile')} aria-haspopup="menu" onclick={newFileMenu}><Icon name="filePlus" size={15} /></button>
-      <button class="icon-btn" title={t('tools.newFolder')} aria-label={t('tools.newFolder')} onclick={() => void ops.newFolder(ui.selection.paths.size === 1 && vault.isFolder([...ui.selection.paths][0]) ? [...ui.selection.paths][0] : '')}><Icon name="folderPlus" size={15} /></button>
+      <button class="icon-btn" title={t('tools.newFolder')} aria-label={t('tools.newFolder')} onclick={() => void ops.newFolder()}><Icon name="folderPlus" size={15} /></button>
       <button class="icon-btn" title={allOpen ? t('tools.collapseAll') : t('tools.expandAll')} aria-label={allOpen ? t('tools.collapseAll') : t('tools.expandAll')} onclick={toggleAll}><Icon name={allOpen ? 'collapse' : 'expand'} size={15} /></button>
     </div>
     <FileTree />

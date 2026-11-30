@@ -4,7 +4,8 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import { api } from '../api';
   import { goToLine } from '../editor/actions';
-  import { attrExtension, attrSlot, codeState, languageSlot, modeExtension, modeSlot, noteState } from '../editor/setup';
+  import { pairExtensions } from '../editor/pairs';
+  import { attrExtension, attrSlot, codeState, languageSlot, modeExtension, modeSlot, noteState, pairSlot } from '../editor/setup';
   import { i18n, t, tr } from '../i18n/index.svelte';
   import { findAnchorLine } from '../lib/anchor';
   import { basename, isMd, stemOf, validateName } from '../lib/paths';
@@ -70,7 +71,7 @@
       let state = doc.state;
       if (!state) {
         if (kind === 'note') {
-          state = noteState({ doc: doc.text, mode: tab.mode, env: makeEnv(path), completion, spellcheck: vault.settings.spellcheck, onChange: (text) => docs.edit(path, text), hint: t('editor.empty') });
+          state = noteState({ doc: doc.text, mode: tab.mode, env: makeEnv(path), completion, spellcheck: vault.settings.spellcheck, pairs: { brackets: vault.settings.autoPairBrackets, markdown: vault.settings.autoPairMarkdown }, onChange: (text) => docs.edit(path, text), hint: t('editor.empty') });
         } else {
           const c = codeState({ doc: doc.text, name: basename(path), spellcheck: false, onChange: (text) => docs.edit(path, text) });
           state = c.state;
@@ -143,7 +144,13 @@
     vault.links;
     const spell = vault.settings.spellcheck;
     if (!ready || !view || kind !== 'note') return;
-    view.dispatch({ effects: [modeSlot.reconfigure(modeExtension(mode, makeEnv(path))), attrSlot.reconfigure(attrExtension(spell))] });
+    view.dispatch({
+      effects: [
+        modeSlot.reconfigure(modeExtension(mode, makeEnv(path))),
+        attrSlot.reconfigure(attrExtension(spell)),
+        pairSlot.reconfigure(pairExtensions({ brackets: vault.settings.autoPairBrackets, markdown: vault.settings.autoPairMarkdown })),
+      ],
+    });
   });
 
   // The file was replaced from disk (changed outside, or "take theirs"): rebuild the editor from the new text.

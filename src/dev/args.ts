@@ -104,6 +104,17 @@ async function shot(name: string) {
   } else if (name === 'switcher') {
     const { quickSwitcher } = await import('../state/commands');
     void quickSwitcher();
+  } else if (name === 'cursor-bold' || name === 'cursor-end') {
+    for (let i = 0; i < 40 && !bridge.handle; i++) await wait(100);
+    const v = bridge.handle?.view;
+    if (v) {
+      const doc = v.state.doc.toString();
+      const at = doc.indexOf('Write in **live preview**');
+      const line = v.state.doc.lineAt(at);
+      const anchor = name === 'cursor-bold' ? at + 'Write in **live'.length : line.to;
+      v.dispatch({ selection: { anchor }, scrollIntoView: true });
+      v.focus();
+    }
   } else if (name === 'cards') {
     for (let i = 0; i < 40 && !document.querySelector('.base-bar [role=tab]'); i++) await wait(100);
     document.querySelectorAll<HTMLButtonElement>('.base-bar [role=tab]')[1]?.click();

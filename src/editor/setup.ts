@@ -12,6 +12,7 @@ import { previewEnv, type PreviewEnv } from './env';
 import { linkInteractions } from './interactions';
 import { livePreview, previewOn } from './livePreview';
 import { highlightExtension, markdownSupport } from './markdown';
+import { pairExtensions, type PairOptions } from './pairs';
 import type { ViewMode } from '../types';
 
 /** Reconfigured when the view mode of a tab changes. */
@@ -20,6 +21,8 @@ export const modeSlot = new Compartment();
 export const languageSlot = new Compartment();
 /** Reconfigured when spellcheck or the font settings change. */
 export const attrSlot = new Compartment();
+/** Reconfigured when the auto-pair settings change. */
+export const pairSlot = new Compartment();
 
 export function modeExtension(mode: ViewMode, env: PreviewEnv): Extension {
   if (mode === 'source') return [previewOn.of(false)];
@@ -37,6 +40,7 @@ export interface NoteStateOptions {
   env: PreviewEnv;
   completion: CompletionSource;
   spellcheck: boolean;
+  pairs: PairOptions;
   onChange: (doc: string) => void;
   onSelect?: () => void;
   /** Placeholder shown in an empty note. */
@@ -51,7 +55,6 @@ export function noteState(o: NoteStateOptions): EditorState {
       drawSelection(),
       indentOnInput(),
       bracketMatching(),
-      closeBrackets(),
       highlightSelectionMatches(),
       search({ top: true }),
       EditorView.lineWrapping,
@@ -60,7 +63,8 @@ export function noteState(o: NoteStateOptions): EditorState {
       livePreview(),
       linkInteractions,
       completionExtension(o.completion),
-      keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, indentWithTab]),
+      pairSlot.of(pairExtensions(o.pairs)),
+      keymap.of([...defaultKeymap, ...searchKeymap, ...historyKeymap, indentWithTab]),
       attrSlot.of(attrExtension(o.spellcheck)),
       modeSlot.of(modeExtension(o.mode, o.env)),
       o.hint ? placeholder(o.hint) : [],

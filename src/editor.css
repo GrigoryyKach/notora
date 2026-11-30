@@ -181,3 +181,27 @@
 .cm-host > .cm-editor { flex: 1 1 auto; }
 .cm-host > .cm-editor .cm-scroller { min-height: 100%; }
 .cm-host > .cm-editor .cm-content { padding-bottom: 40vh; }
+
+/* ───── every CodeMirror part follows the theme (CodeMirror's own base theme is light and wins on specificity) ───── */
+:root .cm-editor { background: transparent; color: var(--text); }
+:root .cm-editor .cm-scroller { background: transparent; }
+:root .cm-editor .cm-content { caret-color: var(--accent-text); color: var(--text); }
+:root .cm-editor .cm-cursor, :root .cm-editor .cm-dropCursor { border-left-color: var(--accent-text); }
+:root .cm-editor .cm-gutters { background: var(--bg); color: var(--muted); border: 0; border-right: 1px solid var(--line); }
+:root .cm-editor .cm-gutterElement { color: var(--muted); }
+:root .cm-editor .cm-lineNumbers .cm-gutterElement { color: var(--muted); }
+:root .cm-editor .cm-activeLine { background: color-mix(in srgb, var(--raised) 70%, transparent); }
+:root .cm-editor .cm-activeLineGutter { background: color-mix(in srgb, var(--raised) 70%, transparent); color: var(--text); }
+:root .cm-editor .cm-foldGutter span { color: var(--muted); }
+:root .cm-editor .cm-foldPlaceholder { background: var(--raised); border: 1px solid var(--line-strong); color: var(--text-2); }
+:root .cm-editor .cm-selectionBackground, :root .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, :root .cm-editor .cm-content ::selection { background: color-mix(in srgb, var(--accent) 30%, transparent) !important; }
+:root .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground { background: color-mix(in srgb, var(--accent) 38%, transparent) !important; }
+:root .cm-editor .cm-matchingBracket, :root .cm-editor.cm-focused .cm-matchingBracket { background: color-mix(in srgb, var(--accent) 28%, transparent); color: inherit; outline: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+:root .cm-editor .cm-nonmatchingBracket, :root .cm-editor.cm-focused .cm-nonmatchingBracket { background: color-mix(in srgb, var(--bad) 30%, transparent); color: inherit; }
+:root .cm-editor .cm-selectionMatch { background: color-mix(in srgb, var(--warn) 24%, transparent); }
+:root .cm-editor .cm-searchMatch { background: color-mix(in srgb, var(--warn) 32%, transparent); outline: none; }
+:root .cm-editor .cm-searchMatch.cm-searchMatch-selected { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+:root .cm-editor .cm-panels { background: var(--card); color: var(--text); border-color: var(--line); }
+:root .cm-editor .cm-panel.cm-search input.cm-textfield { background: var(--raised); color: var(--text); border: 1px solid var(--line-strong); }
+:root .cm-editor .cm-panel.cm-search button.cm-button { background: var(--raised); color: var(--text); border: 1px solid var(--line-strong); background-image: none; }
+:root .cm-editor .cm-panel.cm-search label { color: var(--text-2); }

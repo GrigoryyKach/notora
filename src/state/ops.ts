@@ -203,7 +203,9 @@ export async function toggleTask(path: string, line: number): Promise<void> {
   }
 }
 
-export async function newFolder(parent = ''): Promise<void> {
+export async function newFolder(where?: string): Promise<void> {
+  // Without a folder the default location of Settings is used, not the folder that was clicked last.
+  const parent = where ?? defaultFolder();
   for (let n = 0; n < 200; n++) {
     const name = n === 0 ? t('file.untitledFolder') : `${t('file.untitledFolder')} ${n}`;
     const path = join(parent, name);
@@ -211,7 +213,7 @@ export async function newFolder(parent = ''): Promise<void> {
       await api.createDir(path);
       await vault.refresh();
       if (parent) ws.toggleFolder(parent, true);
-      ui.selection = { paths: new Set([path]), anchor: path };
+      ui.treeCursor = path;
       ui.renaming = path;
       return;
     } catch (e) {
@@ -275,6 +277,7 @@ export async function renamePath(path: string, newName: string, opts: { silent?:
 
 export async function movePath(from: string, to: string, opts: { confirm?: boolean } = {}): Promise<string | null> {
   const s = vault.settings;
+  const isDirMove = vault.isFolder(from);
   try {
     if (from.toLowerCase() !== to.toLowerCase() && vault.entries.some((e) => e.path.toLowerCase() === to.toLowerCase())) {
       ui.toast(t('err.exists'), 'error');
@@ -301,7 +304,7 @@ export async function movePath(from: string, to: string, opts: { confirm?: boole
     if (ws.expanded.has(from) || [...ws.expanded].some((p) => p.startsWith(from + '/'))) {
       ws.expanded = new Set([...ws.expanded].map((p) => reparent(p, from, to)));
     }
-    ui.selection = { paths: new Set([to]), anchor: to };
+    if (!isDirMove) ui.selection = { paths: new Set([to]), anchor: to };
     await vault.refresh();
     void vault.refreshMeta();
     if (rep.links > 0) ui.toast(t('rename.done', { links: rep.links, files: rep.files }));
@@ -340,7 +343,7 @@ export async function copyPath(path: string): Promise<void> {
   try {
     const n = await api.copy(path);
     await vault.refresh();
-    ui.selection = { paths: new Set([n]), anchor: n };
+    if (!vault.isFolder(path)) ui.selection = { paths: new Set([n]), anchor: n };
     ui.toast(t('copy.done', { name: basename(n) }));
   } catch (e) {
     fail(e);
@@ -399,7 +402,8 @@ export function revealInTree(path: string) {
   const next = new Set(ws.expanded);
   for (const a of ancestors(path)) next.add(a);
   ws.expanded = next;
-  ui.selection = { paths: new Set([path]), anchor: path };
+  if (!vault.isFolder(path)) ui.selection = { paths: new Set([path]), anchor: path };
+  ui.treeCursor = path;
   ui.revealPath = path;
   ui.revealTick++;
   ws.saveSoon();

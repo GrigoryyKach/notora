@@ -7,6 +7,8 @@ export const defaultSettings: VaultSettings = {
   lineWidth: 760,
   monoSource: false,
   spellcheck: false,
+  autoPairBrackets: true,
+  autoPairMarkdown: true,
   autosaveMs: 1000,
   linkFormat: 'shortest',
   updateLinksOnRename: true,

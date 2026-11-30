@@ -90,13 +90,14 @@ describe('live preview hides syntax off the cursor line and shows it on the curs
     expect(hidden(it)).toContain('`');
   });
 
-  it('shows them again when the cursor is on that line', () => {
-    const s = stateOf(doc, line3 + 3);
+  it('shows the marks of the element the cursor is in, and keeps the other elements on the line rendered', () => {
+    const s = stateOf(doc, line3 + 8); // inside "bold"
     const it = items(computeInline(s, [{ from: 0, to: s.doc.length }]), s);
     expect(hidden(it)).not.toContain('**');
-    expect(hidden(it)).not.toContain(']]');
-    expect(hidden(it)).not.toContain('`');
-    // The heading line is now off the cursor line: its marks go.
+    expect(hidden(it)).toContain('[[Note|');
+    expect(hidden(it)).toContain(']]');
+    expect(hidden(it)).toContain('`');
+    // The heading line is off the cursor line: its marks go.
     expect(hidden(it)).toContain('# ');
   });
 
@@ -207,5 +208,75 @@ describe('tables', () => {
     expect(t.align).toEqual(['left', 'center', 'right']);
     expect(t.rows).toEqual([['1', '2', '3'], ['4']]);
     expect(parseTable('| a |\n| not a delimiter |')).toBeNull();
+  });
+});
+
+describe('marks appear per element, by cursor position', () => {
+  // 0         1         2         3
+  // 0123456789012345678901234567890123456
+  const line = 'Say **bold** and *it* and [[Note|al]] x';
+  const hiddenAt = (head: number, to?: number) => {
+    const s = EditorState.create({
+      doc: line,
+      selection: to === undefined ? EditorSelection.cursor(head) : EditorSelection.range(head, to),
+      extensions: [markdownSupport(), livePreview(), previewOn.of(true), previewEnv.of(defaultEnv)],
+    });
+    ensureSyntaxTree(s, s.doc.length, 5000);
+    return items(computeInline(s, [{ from: 0, to: s.doc.length }]), s)
+      .filter((i) => i.kind === 'hide')
+      .map((i) => `${i.from}-${i.to}`);
+  };
+  const bold = ['4-6', '10-12'];
+  const italic = ['17-18', '20-21'];
+  const wiki = ['26-33', '35-37'];
+
+  it('hides every mark when the cursor is on the line but outside all elements, and at the end of the line', () => {
+    expect(hiddenAt(0)).toEqual([...bold, ...italic, ...wiki]);
+    expect(hiddenAt(line.length)).toEqual([...bold, ...italic, ...wiki]);
+    expect(hiddenAt(3)).toEqual([...bold, ...italic, ...wiki]); // the space before the marks
+  });
+
+  it('reveals an element when the cursor is inside it or right next to its marks, and only that element', () => {
+    for (const head of [4, 5, 6, 8, 11, 12]) expect(hiddenAt(head), `cursor ${head}`).toEqual([...italic, ...wiki]);
+    for (const head of [17, 19, 21]) expect(hiddenAt(head), `cursor ${head}`).toEqual([...bold, ...wiki]);
+    for (const head of [26, 30, 37]) expect(hiddenAt(head), `cursor ${head}`).toEqual([...bold, ...italic]);
+    expect(hiddenAt(13)).toEqual([...bold, ...italic, ...wiki]); // one character after the closing marks
+  });
+
+  it('a selection reveals the elements it touches', () => {
+    expect(hiddenAt(0, 9)).toEqual([...italic, ...wiki]);
+    expect(hiddenAt(0, line.length)).toEqual([]);
+  });
+
+  it('handles code, strikethrough, highlight, links and math the same way', () => {
+    const doc2 = 'a `code` b ~~gone~~ c ==hl== d [txt](http://x.y) e $x^2$ f';
+    const run = (head: number) => {
+      const s = EditorState.create({ doc: doc2, selection: EditorSelection.cursor(head), extensions: [markdownSupport(), livePreview(), previewOn.of(true), previewEnv.of(defaultEnv)] });
+      ensureSyntaxTree(s, s.doc.length, 5000);
+      const it = items(computeInline(s, [{ from: 0, to: s.doc.length }]), s);
+      return { hidden: it.filter((i) => i.kind === 'hide').map((i) => i.text), widgets: it.filter((i) => i.kind === 'widget').map((i) => i.text) };
+    };
+    const away = run(doc2.length);
+    expect(away.hidden).toEqual(expect.arrayContaining(['`', '~~', '==', '[', '](http://x.y)']));
+    expect(away.widgets).toEqual(['$x^2$']);
+    expect(run(doc2.indexOf('code') + 1).hidden).not.toContain('`');
+    expect(run(doc2.indexOf('code') + 1).hidden).toContain('~~');
+    expect(run(doc2.indexOf('gone') + 1).hidden).not.toContain('~~');
+    expect(run(doc2.indexOf('gone') + 1).hidden).toContain('==');
+    expect(run(doc2.indexOf('hl') + 1).hidden).not.toContain('==');
+    expect(run(doc2.indexOf('txt') + 1).hidden).not.toContain('[');
+    expect(run(doc2.indexOf('x^2') + 1).widgets).toEqual([]);
+    expect(run(doc2.indexOf('x^2') + 1).hidden).toContain('`');
+  });
+
+  it('headings, quotes and bullets keep revealing per line', () => {
+    const doc3 = ['# Head', '', '> quote', '', 'text'].join(String.fromCharCode(10));
+    const s = EditorState.create({ doc: doc3, selection: EditorSelection.cursor(doc3.length), extensions: [markdownSupport(), livePreview(), previewOn.of(true), previewEnv.of(defaultEnv)] });
+    ensureSyntaxTree(s, s.doc.length, 5000);
+    const it = items(computeInline(s, [{ from: 0, to: s.doc.length }]), s).filter((i) => i.kind === 'hide').map((i) => i.text);
+    expect(it).toEqual(expect.arrayContaining(['# ']));
+    const s2 = EditorState.create({ doc: doc3, selection: EditorSelection.cursor(3), extensions: [markdownSupport(), livePreview(), previewOn.of(true), previewEnv.of(defaultEnv)] });
+    ensureSyntaxTree(s2, s2.doc.length, 5000);
+    expect(items(computeInline(s2, [{ from: 0, to: s2.doc.length }]), s2).filter((i) => i.kind === 'hide').map((i) => i.text)).not.toContain('# ');
   });
 });

@@ -1,4 +1,4 @@
-# Notora performance (version 0.2.0: N1 and N2)
+# Notora performance (version 0.2.1: N1 and N2)
 
 The promise of Notora is speed and low resource use. This file records how it was measured and what came out on the last run, so the next run can be compared with it.
 

@@ -145,6 +145,10 @@ export interface VaultSettings {
   lineWidth: number;
   monoSource: boolean;
   spellcheck: boolean;
+  /** Auto-close brackets and quotes. */
+  autoPairBrackets: boolean;
+  /** Auto-close Markdown syntax (backticks, $, **, ==, ~~). */
+  autoPairMarkdown: boolean;
   autosaveMs: number;
   linkFormat: LinkFormat;
   updateLinksOnRename: boolean;

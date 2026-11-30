@@ -3,7 +3,7 @@
 A fast Markdown workspace, part of the NIMVORO utility suite. Notes are plain `.md` files in a folder you choose (a "vault"). Notora opens an existing Obsidian vault too and never changes its `.obsidian` folder.
 Tauri 2: a Rust core (files, index, search, link updates, watcher) and a Svelte 5 + CodeMirror 6 interface on the system web view. One executable, no telemetry, fully offline.
 
-This is **stage N2** (0.2.0): the core (N1) plus a built-in Dataview, Bases and a start page. Later stages add Excalidraw canvases and boards (N3), a calendar, PDF export, split view and new windows (N4), and backup to your own Google Drive (N5). Entries for them are already in the menus, disabled and marked "Coming soon".
+This is **stage N2** (0.2.1): the core (N1) plus a built-in Dataview, Bases and a start page. Later stages add Excalidraw canvases and boards (N3), a calendar, PDF export, split view and new windows (N4), and backup to your own Google Drive (N5). Entries for them are already in the menus, disabled and marked "Coming soon".
 
 ## Platforms
 

@@ -94,6 +94,9 @@ export function computeInline(state: EditorState, ranges: readonly { from: numbe
   const out: Range<Decoration>[] = [];
   const doc = state.doc;
   const lineNo = (pos: number) => doc.lineAt(pos).number;
+  // Inline elements (bold, links, code, math...) show their marks only while the cursor or a selection is
+  // inside the element or right next to its marks. Line-level marks (headings, quotes, bullets) use the line.
+  const elOn = (node: { from: number; to: number } | null) => !!node && !env.reading && selectionTouches(state, node.from, node.to);
   const on = (pos: number) => active.has(lineNo(pos));
   const tree = syntaxTree(state);
 
@@ -126,16 +129,16 @@ export function computeInline(state: EditorState, ranges: readonly { from: numbe
           }
           case 'EmphasisMark':
           case 'StrikethroughMark':
-            if (!on(n.from)) hideRange(n.from, n.to);
+            if (!elOn(n.node.parent)) hideRange(n.from, n.to);
             return;
           case 'CodeMark':
             if (n.node.parent?.name === 'InlineCode') {
-              if (!on(n.from)) hideRange(n.from, n.to);
+              if (!elOn(n.node.parent)) hideRange(n.from, n.to);
             }
             return;
           case 'InlineCode': {
             const raw = doc.sliceString(n.from, n.to).replace(/^`+|`+$/g, '').trim();
-            if (/^\$?=\s/.test(raw) && !on(n.from)) {
+            if (/^\$?=\s/.test(raw) && !elOn(n)) {
               if (raw.startsWith('$=')) out.push(Decoration.replace({ widget: new InlineQueryWidget('"DataviewJS is not supported"', env) }).range(n.from, n.to));
               else out.push(Decoration.replace({ widget: new InlineQueryWidget(raw.slice(1).trim(), env) }).range(n.from, n.to));
               return false;
@@ -161,14 +164,14 @@ export function computeInline(state: EditorState, ranges: readonly { from: numbe
             const urlNode = n.node.getChild('URL');
             const url = urlNode ? doc.sliceString(urlNode.from, urlNode.to) : '';
             out.push(mark('cm-link', { 'data-url': url }).range(textFrom, textTo));
-            if (!on(n.from)) {
+            if (!elOn(n)) {
               hideRange(n.from, textFrom);
               hideRange(textTo, n.to);
             }
             return;
           }
           case 'Image': {
-            if (on(n.from)) return;
+            if (elOn(n)) return;
             const marks = n.node.getChildren('LinkMark');
             const urlNode = n.node.getChild('URL');
             if (marks.length < 2 || !urlNode) return;
@@ -187,7 +190,7 @@ export function computeInline(state: EditorState, ranges: readonly { from: numbe
             if (w.anchor) attrs['data-anchor'] = w.anchor;
             const innerFrom = n.from + 2;
             const innerTo = n.to - 2;
-            if (on(n.from)) {
+            if (elOn(n)) {
               out.push(mark(cls, attrs).range(innerFrom, innerTo));
               return false;
             }
@@ -205,7 +208,7 @@ export function computeInline(state: EditorState, ranges: readonly { from: numbe
             const text = doc.sliceString(n.from, n.to);
             const w = parseWiki(text);
             if (isImage(w.target)) {
-              if (on(n.from)) {
+              if (elOn(n)) {
                 out.push(mark('cm-wikilink', { 'data-link': w.target }).range(n.from + 3, n.to - 2));
                 return false;
               }
@@ -219,7 +222,7 @@ export function computeInline(state: EditorState, ranges: readonly { from: numbe
             const attrs: Record<string, string> = { 'data-link': w.target };
             if (w.anchor) attrs['data-anchor'] = w.anchor;
             out.push(mark(cls, attrs).range(n.from + 3, n.to - 2));
-            if (!on(n.from)) {
+            if (!elOn(n)) {
               hideRange(n.from, n.from + 3);
               hideRange(n.to - 2, n.to);
             }
@@ -229,7 +232,7 @@ export function computeInline(state: EditorState, ranges: readonly { from: numbe
             out.push(mark('cm-hl').range(n.from, n.to));
             return;
           case 'HighlightMark':
-            if (!on(n.from)) hideRange(n.from, n.to);
+            if (!elOn(n.node.parent)) hideRange(n.from, n.to);
             return;
           case 'Comment':
             if (env.reading) hideRange(n.from, n.to);
@@ -239,7 +242,7 @@ export function computeInline(state: EditorState, ranges: readonly { from: numbe
             out.push(mark('cm-tag', { 'data-tag': doc.sliceString(n.from + 1, n.to) }).range(n.from, n.to));
             return;
           case 'MathInline': {
-            if (on(n.from)) return;
+            if (elOn(n)) return;
             const src = doc.sliceString(n.from, n.to);
             const display = src.startsWith('$$');
             const tex = display ? src.slice(2, -2) : src.slice(1, -1);
