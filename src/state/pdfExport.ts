@@ -63,12 +63,13 @@ export async function printNoteToPdf(path: string, s: PdfSettings, target: strin
   const text = d ? d.text : (await api.read(path)).text;
   stage('render');
   printState.on = true;
-  let html: string;
+  let rendered: { html: string; css: string };
   try {
-    html = await renderForPrint(text, makeEnv(path), { widthPx });
+    rendered = await renderForPrint(text, makeEnv(path), { widthPx });
   } finally {
     printState.on = false;
   }
+  const html = rendered.html;
   stage('rendered');
   // The style sheet of formulas is loaded into the page with the first formula; make sure it is there.
   if (html.includes('katex')) await import('katex/dist/katex.min.css');
@@ -85,7 +86,7 @@ export async function printNoteToPdf(path: string, s: PdfSettings, target: strin
   root.appendChild(doc);
   const style = document.createElement('style');
   style.id = 'nt-print-style';
-  style.textContent = pageCss(s, stemOf(basename(path)));
+  style.textContent = pageCss(s, stemOf(basename(path))) + '\n' + rendered.css;
   document.body.append(style, root);
   try {
     stage('images');

@@ -78,7 +78,7 @@ export const api = {
   openWindow: (open: string | null, probe = false) => invoke<string>('open_window', { open, probe }),
   windowCount: () => invoke<number>('window_count'),
   pdfExport: (path: string, opts: PdfOptions) => invoke<void>('pdf_export', { path, opts }),
-  pdfInfo: (path: string) => invoke<{ pages: number; bytes: number; text: string }>('pdf_info', { path }),
+  pdfInfo: (path: string) => invoke<{ pages: number; bytes: number; text: string; lastText: string }>('pdf_info', { path }),
   formatDate: (format: string, lang: string) => invoke<string>('format_date', { format, lang }),
 
   dqlRun: (query: string, thisPath: string) => invoke<QueryOut>('dql_run', { query, this: thisPath }),

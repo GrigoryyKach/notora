@@ -3,7 +3,7 @@
 A fast Markdown workspace, part of the NIMVORO utility suite. Notes are plain `.md` files in a folder you choose (a "vault"). Notora opens an existing Obsidian vault too and never changes its `.obsidian` folder.
 Tauri 2: a Rust core (files, index, search, link updates, watcher) and a Svelte 5 + CodeMirror 6 interface on the system web view. One executable, no telemetry, fully offline.
 
-This is **stage N4** (0.4.0): the core (N1), Dataview, Bases and a start page (N2), canvases and boards (N3), and now a calendar, export to PDF, split view, new windows, Mermaid diagrams and a better find and replace. The last stage adds backup to your own Google Drive (N5); its entry is already in Settings, disabled and marked "Coming soon".
+This is **stage N4** (0.4.1): the core (N1), Dataview, Bases and a start page (N2), canvases and boards (N3), and now a calendar, export to PDF, split view, new windows, Mermaid diagrams and a better find and replace. The last stage adds backup to your own Google Drive (N5); its entry is already in Settings, disabled and marked "Coming soon".
 
 ## Platforms
 
@@ -146,7 +146,8 @@ The calendar is the fourth tab of the right panel. A month grid with ISO week nu
 *Export to PDF* is in the ⋯ menu, the file's context menu and the command palette. A dialog asks for paper (A4, Letter, A5), orientation, margins (none, narrow, normal, wide), page numbers, the title at the top, and the scale; then the system *Save* dialog asks where to put it (the one place Notora writes outside the vault, because you choose it).
 
 - **How it works.** The note is drawn the way reading mode draws it, in the **light theme whatever theme the app has** (callouts, tables, code with highlighting, math, embedded notes and images, Dataview results, canvas embeds as SVG, Mermaid diagrams), and the web view prints it: on Windows through WebView2's own `PrintToPdf`, the same engine as Edge's "Save as PDF". The text stays text (real fonts, selectable, searchable), pages break between table rows, code lines and images rather than through them, and the page numbers and the title are CSS page margin boxes.
-- **Limits.** Very long notes (more than about 90,000 pixels of rendered height, roughly 2,500 lines) are cut off. On **Linux** the command is in place but returns "not available": WebKitGTK printing has not been wired up and could not be checked here, so the menu entry tells you so instead of failing silently.
+- **Long notes** are drawn and printed in pieces (cut at blank lines outside code, math and tables), so there is no length limit: a 9,750-line test note prints as 206 pages and ends with its last line. Code blocks print without fence lines, with their indentation and colours.
+- **Linux.** The command is in place but returns "not available". WebKitGTK can print to a file through GTK's print operation, but it does not support CSS page margin boxes, so the page numbers and the title would silently be missing, and the Linux code could only be compiled by CI, not run or checked here. The menu entry says so instead of producing a worse PDF.
 
 ### Split view and windows
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildQuery } from './lib/searchQuery';
+import { splitForPrint } from './lib/printRender';
 import { addDays, dayAndMonth, fromIso, isoWeek, monthGrid, monthName, shiftMonth, toIso, weekdayNames } from './lib/calendar';
 
 describe('calendar date maths', () => {
@@ -83,5 +84,27 @@ describe('vault search toggles', () => {
     expect(buildQuery('-draft', { regex: false, word: true })).toBe('-/\\b(?:draft)\\b/');
     expect(buildQuery('"two words"', { regex: false, word: true })).toBe('/\\b(?:two\\swords)\\b/');
     expect(buildQuery('line:(a b) x', { regex: true, word: false })).toBe('line:(a b) /x/');
+  });
+});
+
+describe('printing long notes in pieces', () => {
+  it('cuts at blank lines, never inside code, math or the front matter, and loses nothing', () => {
+    const body: string[] = ['---', 'a: 1', '', 'b: 2', '---', ''];
+    for (let i = 0; i < 40; i++) body.push('para ' + i, '');
+    body.push('```', 'code line', '', 'more code', '```', '', '$$', 'x', '', 'y', '$$', '');
+    for (let i = 0; i < 40; i++) body.push('tail ' + i, '');
+    const text = body.join(String.fromCharCode(10));
+    const pieces = splitForPrint(text, 10);
+    expect(pieces.length).toBeGreaterThan(3);
+    expect(pieces.join(String.fromCharCode(10))).toBe(text);
+    for (const p of pieces) {
+      const fences = p.split(String.fromCharCode(10)).filter((l) => l.startsWith('```')).length;
+      expect(fences % 2).toBe(0);
+      expect(p.split(String.fromCharCode(10)).filter((l) => l.trim() === '$$').length % 2).toBe(0);
+    }
+    expect(pieces[0].startsWith('---')).toBe(true);
+    expect(pieces[0].includes('b: 2')).toBe(true);
+    expect(splitForPrint('short', 700)).toEqual(['short']);
+    expect(splitForPrint('', 700)).toEqual(['']);
   });
 });

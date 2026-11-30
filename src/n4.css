@@ -2,3 +2,46 @@
 ::-webkit-scrollbar-corner { background: transparent; }
 .right-panel .panel-tabs .ptab:not(.narrow) { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .right-panel .panel-tabs .ptab.narrow { flex: none; }
+
+/* ───── right panel tabs: icons only when the panel is narrow ───── */
+.right-panel { container-type: inline-size; container-name: rpanel; }
+.right-panel .panel-tabs .ptab:not(.narrow) { overflow: visible; text-overflow: clip; flex-shrink: 0; }
+@container rpanel (max-width: 340px) {
+  .right-panel .panel-tabs .ptab-label { display: none; }
+  .right-panel .panel-tabs .ptab { padding: 0 10px; }
+}
+
+/* ───── calendar header on one line ───── */
+.cal-head { gap: 4px; }
+.cal-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: 14px; }
+.cal-head .btn.small { padding: 0 8px; white-space: nowrap; flex: none; }
+.cal-head .icon-btn { flex: none; }
+
+/* ───── properties in narrow panes ───── */
+.props { container-type: inline-size; container-name: props; }
+.prop { align-items: flex-start; }
+.prop-key { width: clamp(70px, 30%, 150px); min-width: 0; flex: 0 1 auto; }
+.prop-val { min-width: 0; overflow: hidden; align-items: flex-start; }
+.prop-input { min-width: 0; text-overflow: ellipsis; }
+.chips-edit { min-width: 0; }
+.chips-edit .pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-input { min-width: 50px; }
+@container props (max-width: 360px) {
+  .prop { flex-wrap: wrap; row-gap: 0; }
+  .prop-key { flex: 1 1 calc(100% - 40px); width: auto; }
+  .prop-val { flex: 1 1 100%; padding-left: 32px; }
+}
+
+/* ───── code blocks in a PDF: no fence text, the whitespace and the colours as on screen ───── */
+@media print {
+  .print-root .cm-fence { display: none !important; }
+  .print-root .cm-codeblock { white-space: pre-wrap; }
+  .print-root .cm-fence.cm-codeblock-first + .cm-codeblock { border-radius: var(--r-md) var(--r-md) 0 0; padding-top: 6px !important; }
+  .print-root .cm-codeblock:has(+ .cm-fence.cm-codeblock-last) { border-radius: 0 0 var(--r-md) var(--r-md); padding-bottom: 6px !important; }
+  .print-root .cm-codeblock { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+@media print {
+  /* The editor's own style rules (copied from the hidden page) set a monospace font on the scroller: keep the document font. */
+  .print-root .cm-editor .cm-scroller, .print-root .cm-editor .cm-content { font-family: var(--font) !important; }
+  .print-root .cm-codeblock { font-family: var(--mono) !important; }
+}

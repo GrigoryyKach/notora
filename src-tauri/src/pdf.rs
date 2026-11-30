@@ -82,7 +82,7 @@ pub async fn pdf_export(window: tauri::WebviewWindow, path: String, opts: PdfOpt
         })
         .map_err(|e| e.to_string())?;
     // The print runs on the web view's thread; wait for it without blocking the runtime.
-    tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(std::time::Duration::from_secs(120)).map_err(|_| "timeout".to_string())?)
+    tauri::async_runtime::spawn_blocking(move || rx.recv_timeout(std::time::Duration::from_secs(600)).map_err(|_| "timeout".to_string())?)
         .await
         .map_err(|e| e.to_string())?
 }
@@ -101,6 +101,8 @@ pub struct PdfInfo {
     pub bytes: u64,
     /// The first few hundred characters of text that could be extracted from the first pages.
     pub text: String,
+    /// The end of the text of the last page: a long note must reach its last line.
+    pub last_text: String,
 }
 
 /// Page count and a sample of the text of a PDF (the self-test uses it on the file it just wrote).
@@ -111,5 +113,7 @@ pub fn pdf_info(path: String) -> Result<PdfInfo, String> {
     let pages = doc.get_pages();
     let nums: Vec<u32> = pages.keys().copied().take(3).collect();
     let text = doc.extract_text(&nums).unwrap_or_default();
-    Ok(PdfInfo { pages: pages.len(), bytes: std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0), text: text.chars().take(600).collect() })
+    let last = pages.keys().copied().last().map(|n| doc.extract_text(&[n]).unwrap_or_default()).unwrap_or_default();
+    let tail: Vec<char> = last.chars().rev().take(300).collect();
+    Ok(PdfInfo { pages: pages.len(), bytes: std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0), text: text.chars().take(600).collect(), last_text: tail.into_iter().rev().collect() })
 }

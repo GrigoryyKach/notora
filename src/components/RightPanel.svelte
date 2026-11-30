@@ -128,9 +128,9 @@
 
 <aside class="right-panel">
   <div class="panel-tabs" role="tablist">
-    <button class="ptab" role="tab" class:on={ws.rightTab === 'outline'} aria-selected={ws.rightTab === 'outline'} onclick={() => ((ws.rightTab = 'outline'), ws.saveSoon())}><Icon name="outline" size={14} />{t('panel.outline')}</button>
-    <button class="ptab" role="tab" class:on={ws.rightTab === 'backlinks'} aria-selected={ws.rightTab === 'backlinks'} onclick={() => ((ws.rightTab = 'backlinks'), ws.saveSoon())}><Icon name="link" size={14} />{t('panel.backlinks')}</button>
-    <button class="ptab" role="tab" class:on={ws.rightTab === 'tags'} aria-selected={ws.rightTab === 'tags'} onclick={() => ((ws.rightTab = 'tags'), ws.saveSoon())}><Icon name="tag" size={14} />{t('panel.tags')}</button>
+    <button class="ptab" role="tab" title={t('panel.outline')} class:on={ws.rightTab === 'outline'} aria-selected={ws.rightTab === 'outline'} onclick={() => ((ws.rightTab = 'outline'), ws.saveSoon())}><Icon name="outline" size={14} /><span class="ptab-label">{t('panel.outline')}</span></button>
+    <button class="ptab" role="tab" title={t('panel.backlinks')} class:on={ws.rightTab === 'backlinks'} aria-selected={ws.rightTab === 'backlinks'} onclick={() => ((ws.rightTab = 'backlinks'), ws.saveSoon())}><Icon name="link" size={14} /><span class="ptab-label">{t('panel.backlinks')}</span></button>
+    <button class="ptab" role="tab" title={t('panel.tags')} class:on={ws.rightTab === 'tags'} aria-selected={ws.rightTab === 'tags'} onclick={() => ((ws.rightTab = 'tags'), ws.saveSoon())}><Icon name="tag" size={14} /><span class="ptab-label">{t('panel.tags')}</span></button>
     <button class="ptab narrow" role="tab" class:on={ws.rightTab === 'calendar'} aria-selected={ws.rightTab === 'calendar'} title={t('panel.calendar')} aria-label={t('panel.calendar')} onclick={() => ((ws.rightTab = 'calendar'), ws.saveSoon())}><Icon name="today" size={14} /></button>
     <button class="icon-btn collapse-btn" title={t('panel.collapse')} aria-label={t('panel.collapse')} onclick={() => (ws.rightOpen = false)}><Icon name="panelRight" size={15} /></button>
   </div>
