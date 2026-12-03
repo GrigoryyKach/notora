@@ -119,6 +119,7 @@ export const commands: Command[] = [
   { id: 'app.search', name: 'cmd.search', keys: ['Ctrl+Shift+F'], global: true, needsVault: true, run: () => ops.openSearch() },
   { id: 'app.settings', name: 'cmd.settings', keys: ['Ctrl+,'], global: true, run: () => void (ui.settingsOpen = true) },
   { id: 'app.openVaultSwitcher', name: 'cmd.vaultSwitcher', keys: [], run: () => void (ws.leftOpen = true) },
+  { id: 'view.start', name: 'cmd.start', keys: ['Ctrl+Alt+H'], global: true, needsVault: true, run: () => ops.openStart() },
   { id: 'file.today', name: 'cmd.today', keys: ['Ctrl+Alt+D'], global: true, needsVault: true, run: ops.openDaily },
   { id: 'file.newNote', name: 'cmd.newNote', keys: ['Ctrl+N'], global: true, needsVault: true, run: () => void ops.newNote() },
   { id: 'file.newFolder', name: 'cmd.newFolder', keys: [], needsVault: true, run: () => void ops.newFolder() },

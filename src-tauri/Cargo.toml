@@ -1,6 +1,6 @@
 [package]
 name = "notora"
-version = "0.4.1"
+version = "0.4.2"
 description = "Notora: a fast Obsidian-like Markdown workspace for the NIMVORO utility suite"
 edition = "2021"
 

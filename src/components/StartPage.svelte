@@ -179,7 +179,7 @@
               <div class="muted-text mt">{t('start.written', { n: writing.total().toLocaleString(i18n.lang) })}</div>
             {:else if w.type === 'today'}
               <p class="muted-text">{new Date().toLocaleDateString(i18n.lang, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-              <button class="btn primary small" onclick={() => void ops.openDaily()}><Icon name="today" size={13} />{t('start.openToday')}</button>
+              <button class="btn primary small" onclick={() => void ops.openDaily()}><Icon name="daily" size={13} />{t('start.openToday')}</button>
             {:else if w.type === 'random'}
               {#if randomPath}
                 <button class="link-row big" onclick={() => ops.openFile(randomPath!)}>{name(randomPath)}</button>

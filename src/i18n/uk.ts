@@ -36,6 +36,8 @@ export const uk: Record<keyof typeof en, string> = {
 
   'ribbon.label': 'Бічна стрічка',
   'ribbon.today': 'Нотатка на сьогодні',
+  'ribbon.start': 'Стартова сторінка',
+  'cmd.start': 'Відкрити стартову сторінку',
   'ribbon.search': 'Пошук',
   'ribbon.palette': 'Палітра команд',
   'ribbon.settings': 'Налаштування',

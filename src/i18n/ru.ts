@@ -36,6 +36,8 @@ export const ru: Record<keyof typeof en, string> = {
 
   'ribbon.label': 'Боковая лента',
   'ribbon.today': 'Заметка на сегодня',
+  'ribbon.start': 'Стартовая страница',
+  'cmd.start': 'Открыть стартовую страницу',
   'ribbon.search': 'Поиск',
   'ribbon.palette': 'Палитра команд',
   'ribbon.settings': 'Настройки',

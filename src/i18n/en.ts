@@ -37,6 +37,8 @@ export const en = {
   // ribbon, panels, tabs
   'ribbon.label': 'Ribbon',
   'ribbon.today': "Open today's note",
+  'ribbon.start': 'Start page',
+  'cmd.start': 'Open start page',
   'ribbon.search': 'Search',
   'ribbon.palette': 'Command palette',
   'ribbon.settings': 'Settings',

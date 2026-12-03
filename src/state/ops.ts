@@ -171,7 +171,14 @@ export async function newNote(dir?: string, content = ''): Promise<string | null
   }
 }
 
+/** Opens the start page (a virtual tab, no file); if it is already open in any pane, that tab is focused. */
 export function openStart() {
+  const leaf = ws.leaves().find((l) => l.tabs.find(START_PATH));
+  if (leaf) {
+    ws.activateLeaf(leaf.id);
+    leaf.tabs.open(START_PATH);
+    return;
+  }
   ws.tabs.open(START_PATH, { newTab: true });
 }
 

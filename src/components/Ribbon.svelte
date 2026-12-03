@@ -20,7 +20,8 @@
       {#if !ws.leftOpen}
         <button class="rbtn" title={t('cmd.toggleLeft') + hint('view.toggleLeft')} aria-label={t('cmd.toggleLeft')} onclick={() => (ws.leftOpen = true)}><Icon name="panelLeft" size={18} /></button>
       {/if}
-      <button class="rbtn" title={t('ribbon.today') + hint('file.today')} aria-label={t('ribbon.today')} onclick={() => void ops.openDaily()}><Icon name="today" size={18} /></button>
+      <button class="rbtn" class:on={ws.tabs.active?.kind === 'start'} title={t('ribbon.start') + hint('view.start')} aria-label={t('ribbon.start')} onclick={() => ops.openStart()}><Icon name="dashboard" size={18} /></button>
+      <button class="rbtn" title={t('ribbon.today') + hint('file.today')} aria-label={t('ribbon.today')} onclick={() => void ops.openDaily()}><Icon name="daily" size={18} /></button>
       <button class="rbtn" class:on={ui.searchOpen && ws.leftOpen} title={t('ribbon.search') + hint('app.search')} aria-label={t('ribbon.search')} onclick={() => ops.openSearch()}><Icon name="search" size={18} /></button>
       <button class="rbtn" title={t('menu.newCanvas')} aria-label={t('menu.newCanvas')} onclick={() => void ops.newCanvas()}><Icon name="canvas" size={18} /></button>
       <button class="rbtn" title={t('menu.newBoard')} aria-label={t('menu.newBoard')} onclick={() => void ops.newBoard()}><Icon name="board" size={18} /></button>

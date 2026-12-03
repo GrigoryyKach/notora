@@ -222,4 +222,27 @@ export async function uiSteps5(check: Check, expect: (c: unknown, m: string) => 
     expect(info2.pages > 0, 'the second PDF has no pages');
     expect(!document.getElementById('nt-print') && !document.getElementById('nt-print-style'), 'the print block was left in the page');
   });
+
+  await check('the start page button in the ribbon opens or focuses the virtual start tab and creates no file', async () => {
+    const { START_PATH } = await import('../lib/paths');
+    const files = vault.files.length;
+    for (const l of ws.leaves()) { const t = l.tabs.find(START_PATH); if (t) l.tabs.close(t.id, true); }
+    ws.leftOpen = true;
+    await wait(100);
+    const btn = q<HTMLButtonElement>('.ribbon-top .rbtn');
+    expect(!!btn && btn.getAttribute('aria-label') === 'Start page', `the first ribbon item is ${btn?.getAttribute('aria-label')}`);
+    btn!.click();
+    await waitFor(() => q('.start[data-start-ready="true"]'), 6000, 'the start page');
+    const count = () => ws.allTabs().filter((t) => t.kind === 'start').length;
+    expect(count() === 1, `start tabs after the first click: ${count()}`);
+    ops.openFile('Welcome.md', { newTab: true });
+    await wait(150);
+    q<HTMLButtonElement>('.ribbon-top .rbtn')!.click();
+    await wait(200);
+    expect(count() === 1, `a second start tab was opened (${count()})`);
+    expect(ws.tabs.active?.kind === 'start', 'the start tab was not focused');
+    expect(vault.files.length === files && !vault.files.includes(START_PATH), 'the start page appeared as a file');
+    const icons = [...document.querySelectorAll('.ribbon .rbtn svg path')].map((p) => p.getAttribute('d'));
+    expect(new Set(icons).size === icons.length, 'two ribbon icons are the same');
+  });
 }
