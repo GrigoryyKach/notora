@@ -50,6 +50,10 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
       - name: Build the exe
+        # Compiled in when the repository secrets exist; empty otherwise, and the build then has no Google sign-in.
+        env:
+          NOTORA_GOOGLE_CLIENT_ID: ${{ secrets.NOTORA_GOOGLE_CLIENT_ID }}
+          NOTORA_GOOGLE_CLIENT_SECRET: ${{ secrets.NOTORA_GOOGLE_CLIENT_SECRET }}
         run: npx tauri build --no-bundle
 
       - name: Package
@@ -113,6 +117,10 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
       - name: Build the binary
+        # Compiled in when the repository secrets exist; empty otherwise, and the build then has no Google sign-in.
+        env:
+          NOTORA_GOOGLE_CLIENT_ID: ${{ secrets.NOTORA_GOOGLE_CLIENT_ID }}
+          NOTORA_GOOGLE_CLIENT_SECRET: ${{ secrets.NOTORA_GOOGLE_CLIENT_SECRET }}
         run: npx tauri build --no-bundle
 
       - name: Package

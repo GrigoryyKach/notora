@@ -1,6 +1,6 @@
-//! Unit tests of the small parts of the Drive sync: base64url and globs, the redacting log, the curl config,
+//! Unit tests of the small parts of the Drive sync: base64url and globs, the redacting log,
 //! PKCE and the loopback listener, and the keychain store. (`lib` has `test = false`, so they live here.)
-use notora_lib::gsync::http::{config, parse_headers, url_ok, Request};
+use notora_lib::gsync::http::url_ok;
 use notora_lib::gsync::keystore::{MemStore, Secrets};
 use notora_lib::gsync::oauth::{auth_url, bind_loopback, challenge_of, new_pkce, new_state, wait_for_redirect, AuthError};
 use notora_lib::gsync::util::*;
@@ -48,22 +48,6 @@ fn query_round_trip() {
     assert_eq!(q[0], ("code".into(), "4/0Ab".into()));
     assert_eq!(q[1], ("state".into(), "a b".into()));
     assert_eq!(urldec(&urlenc("a b/ü")), "a b/ü");
-}
-
-#[test]
-fn curl_config_escapes_and_carries_secrets_on_stdin_only() {
-    let r = Request { method: "POST".into(), url: "https://x/y".into(), headers: vec![("Authorization".into(), "Bearer a\"b\\c".into())], form: Some("a=b".into()), ..Default::default() };
-    let c = config(&r);
-    assert!(c.contains("header = \"Authorization: Bearer a\\\"b\\\\c\""));
-    assert!(c.contains("data = \"a=b\""));
-    assert!(c.contains("header = \"Expect:\""));
-}
-
-#[test]
-fn response_headers_take_the_last_block() {
-    let (s, h) = parse_headers("HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 308 Resume\r\nRange: bytes=0-9\r\nLocation: http://x\r\n\r\n");
-    assert_eq!(s, 308);
-    assert!(h.iter().any(|(k, v)| k == "range" && v == "bytes=0-9"));
 }
 
 #[test]

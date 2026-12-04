@@ -3,7 +3,7 @@
 A fast Markdown workspace, part of the NIMVORO utility suite. Notes are plain `.md` files in a folder you choose (a "vault"). Notora opens an existing Obsidian vault too and never changes its `.obsidian` folder.
 Tauri 2: a Rust core (files, index, search, link updates, watcher) and a Svelte 5 + CodeMirror 6 interface on the system web view. One executable, no telemetry, fully offline.
 
-This is **stage N5** (0.5.0), the last: everything from N1 to N4, plus backup and sync with your own Google Drive.
+This is **stage N5** (0.5.1), the last: everything from N1 to N4, plus backup and sync with your own Google Drive.
 
 ## Platforms
 
@@ -213,7 +213,7 @@ Settings, Sync. Your files go directly from this computer to your own Google Dri
 - Never synced: `.trash`, `.git`, the per-device layout and sync state files, temp files, symlinks, and your own **Do not sync** patterns.
 - Conflicts never lose text: the Drive version is saved next to the note as `Name (conflict YYYY-MM-DD HHmm from Drive).ext`. A delete on one side never beats an edit on the other. Deletes go to the Drive trash or your local trash mode.
 - **Restore from Drive** fills an empty vault, settings included.
-- Builds need your own Google client: set `NOTORA_GOOGLE_CLIENT_ID` and `NOTORA_GOOGLE_CLIENT_SECRET` when building. Without them the section says sync is not available. See `docs/SYNC-CHECKLIST.md` for the live check. Tests use a local mock Drive server.
+- Builds need your own Google client: set `NOTORA_GOOGLE_CLIENT_ID` and `NOTORA_GOOGLE_CLIENT_SECRET` when building. Without them the section says sync is not available. The release workflow reads them from two repository secrets, `NOTORA_GOOGLE_CLIENT_ID` and `NOTORA_GOOGLE_CLIENT_SECRET`; if either is missing the build still succeeds without sign-in. HTTPS runs in process (`ureq` with rustls), with no helper program. See `docs/SYNC-CHECKLIST.md` for the live check. Tests use a local mock Drive server.
 
 ## Safety
 

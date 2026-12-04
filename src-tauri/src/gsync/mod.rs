@@ -2,7 +2,7 @@
 //!
 //! - `oauth.rs`: system-browser sign-in with a loopback redirect and PKCE (scope `drive.file`);
 //! - `keystore.rs`: the refresh token in the OS keychain;
-//! - `http.rs`: HTTP through the system `curl`, secrets on stdin only;
+//! - `http.rs`: in-process HTTPS through `ureq` (rustls);
 //! - `drive.rs`: the Drive v3 calls the sync needs (files, resumable upload, changes);
 //! - `engine.rs`: the three-way sync of one vault against its Drive folder, conflict copies, history;
 //! - `manager.rs`: the Tauri commands, the schedule and the status the UI shows;

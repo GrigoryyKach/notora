@@ -1,6 +1,6 @@
 [package]
 name = "notora"
-version = "0.5.0"
+version = "0.5.1"
 description = "Notora: a fast Obsidian-like Markdown workspace for the NIMVORO utility suite"
 edition = "2021"
 
@@ -32,6 +32,7 @@ tauri-plugin-dialog = "2"
 trash = "5"
 lopdf = { version = "0.44", default-features = false }
 getrandom = "0.3"
+ureq = { version = "2", default-features = false, features = ["tls"] }
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
