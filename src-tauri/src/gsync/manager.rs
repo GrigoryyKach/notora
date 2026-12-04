@@ -323,7 +323,7 @@ pub fn sync_cancel(mgr: State<SyncMgr>) {
 /// Starts a sync in the background. `mode` is `sync` or `pull`.
 #[tauri::command(async)]
 pub fn sync_run(app: AppHandle, mgr: State<SyncMgr>, mode: String) -> Result<(), String> {
-    start_run(&app, &mgr, if mode == "pull" { Mode::PullOnly } else { Mode::Both }, "manual", None, None).map(|_| ())
+    start_run(&app, &mgr, if mode == "pull" { Mode::PullOnly } else { Mode::Both }, "manual", None, None, mode == "confirm", false).map(|_| ())
 }
 
 #[tauri::command(async)]
@@ -334,12 +334,22 @@ pub fn sync_remote_vaults(mgr: State<SyncMgr>) -> Result<Vec<RemoteVault>, Strin
 
 /// Recreates a vault from Drive into the open (empty) vault folder. Runs in the background like a sync.
 #[tauri::command(async)]
-pub fn sync_restore(app: AppHandle, state: State<App>, mgr: State<SyncMgr>, folder_id: String) -> Result<(), String> {
+pub fn sync_restore(app: AppHandle, state: State<App>, mgr: State<SyncMgr>, folder_id: String, keep_local: bool) -> Result<(), String> {
+    state.get()?;
+    start_run(&app, &mgr, Mode::PullOnly, "restore", Some(folder_id), None, false, keep_local).map(|_| ())
+}
+
+/// What a restore from this Drive vault would do here, for the summary before it runs. Changes nothing, here or on Drive.
+#[tauri::command(async)]
+pub fn sync_restore_plan(state: State<App>, mgr: State<SyncMgr>, folder_id: String) -> Result<RunReport, String> {
     let s = state.get()?;
-    if !engine::is_empty_vault(&s.vault.root) {
-        return Err("not_empty".into());
-    }
-    start_run(&app, &mgr, Mode::Both, "restore", Some(folder_id), None).map(|_| ())
+    let (root, name) = (s.vault.root.clone(), s.vault.name.clone());
+    let (drive, _) = make_drive(&mgr, Arc::new(AtomicBool::new(false)))?;
+    let cancel = AtomicBool::new(false);
+    let noop = |_: &Progress| {};
+    let ctx = Ctx { root: &root, vault_name: &name, drive: &drive, cancel: &cancel, deadline: None, on_progress: &noop };
+    let r = engine::run_sync(&ctx, &Options { mode: Mode::PullOnly, trigger: "plan".into(), use_folder: Some(folder_id), allow_mass_delete: false, keep_local: false, plan_only: true });
+    if r.status == "ok" { Ok(r) } else { Err(r.status) }
 }
 
 // ───────────── running ─────────────
@@ -359,7 +369,7 @@ fn make_drive(mgr: &SyncMgr, cancel: Arc<AtomicBool>) -> Result<(Drive, bool), S
     Ok((d, setup.mock))
 }
 
-fn start_run(app: &AppHandle, mgr: &SyncMgr, mode: Mode, trigger: &str, use_folder: Option<String>, deadline: Option<Duration>) -> Result<std::thread::JoinHandle<RunReport>, String> {
+fn start_run(app: &AppHandle, mgr: &SyncMgr, mode: Mode, trigger: &str, use_folder: Option<String>, deadline: Option<Duration>, allow_mass_delete: bool, keep_local: bool) -> Result<std::thread::JoinHandle<RunReport>, String> {
     let state = app.try_state::<App>().ok_or("no_vault")?;
     let session = state.get()?;
     let (root, name) = (session.vault.root.clone(), session.vault.name.clone());
@@ -405,7 +415,7 @@ fn start_run(app: &AppHandle, mgr: &SyncMgr, mode: Mode, trigger: &str, use_fold
             }
         };
         let ctx = Ctx { root: &root, vault_name: &name, drive: &drive, cancel: &cancel, deadline: deadline.map(|d| Instant::now() + d), on_progress: &on_progress };
-        let report = engine::run_sync(&ctx, &Options { mode, trigger, use_folder });
+        let report = engine::run_sync(&ctx, &Options { mode, trigger, use_folder, allow_mass_delete, keep_local, plan_only: false });
         finish(&app2, &mgr, &report, mock);
         report
     }))
@@ -484,7 +494,7 @@ pub fn start_scheduler(app: AppHandle) {
         std::thread::sleep(Duration::from_secs(20));
         let mgr = app.state::<SyncMgr>();
         if due(&app, &mgr, false).is_some() {
-            let _ = start_run(&app, &mgr, Mode::Both, "schedule", None, None);
+            let _ = start_run(&app, &mgr, Mode::Both, "schedule", None, None, false, false);
         }
     });
 }
@@ -498,7 +508,7 @@ pub fn on_exit(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.hide();
     }
-    if let Ok(h) = start_run(app, &mgr, Mode::Both, "close", None, Some(Duration::from_secs(10))) {
+    if let Ok(h) = start_run(app, &mgr, Mode::Both, "close", None, Some(Duration::from_secs(10)), false, false) {
         let end = Instant::now() + Duration::from_secs(12);
         while !h.is_finished() && Instant::now() < end {
             std::thread::sleep(Duration::from_millis(100));
@@ -539,7 +549,11 @@ pub fn sync_dev_mock(app: AppHandle, mgr: State<SyncMgr>, action: String, a: Str
                 "expire" => m.expire_refresh_tokens(),
                 "down" => m.set_down(true),
                 "up" => m.set_down(false),
-                "list" => return Ok(m.files().keys().cloned().collect::<Vec<_>>().join("\n")),
+                "list" => {
+                    let mut v = m.files().keys().cloned().collect::<Vec<_>>();
+                    v.sort();
+                    return Ok(v.join("\n"));
+                }
                 _ => return Err("unknown".into()),
             }
             Ok(String::new())

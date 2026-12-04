@@ -92,7 +92,7 @@ fn run_in(root: &Path, name: &str, d: &Drive, mode: Mode, use_folder: Option<Str
     let cancel = AtomicBool::new(false);
     let noop = |_: &Progress| {};
     let ctx = Ctx { root, vault_name: name, drive: d, cancel: &cancel, deadline: None, on_progress: &noop };
-    engine::run_sync(&ctx, &Options { mode, trigger: "test".into(), use_folder })
+    engine::run_sync(&ctx, &Options { mode, trigger: "test".into(), use_folder, allow_mass_delete: false, keep_local: false, plan_only: false })
 }
 
 fn sync(e: &Env) -> RunReport {
@@ -336,8 +336,9 @@ fn restore_into_a_non_empty_vault_pulls_and_never_deletes_or_uploads() {
     assert_eq!(read(&other, "only-remote.md").as_deref(), Some("remote only"));
     assert_eq!(read(&other, "local-only.md").as_deref(), Some("mine"), "a local-only file is never deleted");
     assert!(remote(&e, "local-only.md").is_none(), "pull never uploads");
-    assert_eq!(read(&other, "shared.md").as_deref(), Some("a different local text"), "a differing file is kept, not overwritten");
-    assert_eq!(r.conflicts, 1, "the Drive version of shared.md is saved as a copy: {:?}", r.details);
+    assert_eq!(read(&other, "shared.md").as_deref(), Some("from the first computer"), "a differing file is rolled back to the Drive version");
+    assert_eq!(read(&other, ".trash/shared.md").as_deref(), Some("a different local text"), "and the local version is in the trash");
+    assert_eq!((r.conflicts, r.replaced), (0, 1), "{:?}", r.details);
     assert_eq!(remote(&e, "shared.md").as_deref(), Some("from the first computer"));
 }
 
@@ -492,9 +493,250 @@ fn a_cancelled_run_stops_and_resumes_later() {
     let cancel = AtomicBool::new(true);
     let noop = |_: &Progress| {};
     let ctx = Ctx { root: &e.vault, vault_name: &e.name, drive: &d, cancel: &cancel, deadline: None, on_progress: &noop };
-    let r = engine::run_sync(&ctx, &Options { mode: Mode::Both, trigger: "test".into(), use_folder: None });
+    let r = engine::run_sync(&ctx, &Options { mode: Mode::Both, trigger: "test".into(), use_folder: None, allow_mass_delete: false, keep_local: false, plan_only: false });
     assert_eq!(r.status, "cancelled", "{:?}", r.details);
     let r2 = sync(&e);
     assert_eq!(r2.status, "ok", "{:?}", r2.details);
     assert_eq!(r2.uploaded as usize, 6 + 1, "{:?}", r2.details); // six notes and the settings file
+}
+
+// ───────────── 0.5.2: the restore never changes Drive ─────────────
+
+fn restore_run(e: &Env, d: &Drive) -> RunReport {
+    let id = engine::list_remote_vaults(d).unwrap()[0].id.clone();
+    run_in(&e.vault, &e.name, d, Mode::PullOnly, Some(id))
+}
+
+fn run_allow(e: &Env, d: &Drive) -> RunReport {
+    let cancel = AtomicBool::new(false);
+    let noop = |_: &Progress| {};
+    let ctx = Ctx { root: &e.vault, vault_name: &e.name, drive: d, cancel: &cancel, deadline: None, on_progress: &noop };
+    engine::run_sync(&ctx, &Options { mode: Mode::Both, trigger: "test".into(), use_folder: None, allow_mass_delete: true, keep_local: false, plan_only: false })
+}
+
+#[test]
+fn restore_brings_back_the_one_file_deleted_here_and_leaves_drive_alone() {
+    let e = env("restore1");
+    write(&e.vault, "only.md", "the only note");
+    assert_eq!(sync(&e).status, "ok");
+    std::fs::remove_file(e.vault.join("only.md")).unwrap();
+    let d = drive(&e);
+    let m = e.mock.mutations();
+    let r = restore_run(&e, &d);
+    assert_eq!(r.status, "ok", "{:?}", r.details);
+    assert_eq!(read(&e.vault, "only.md").as_deref(), Some("the only note"));
+    assert_eq!(remote(&e, "only.md").as_deref(), Some("the only note"), "Drive still has it");
+    assert!(e.mock.trashed_paths().is_empty(), "nothing went to the Drive trash");
+    assert_eq!(e.mock.mutations(), m, "a restore must not write, trash or delete on Drive");
+    assert_eq!((r.uploaded, r.deleted), (0, 0));
+}
+
+#[test]
+fn restore_with_two_files_and_one_deleted_brings_the_missing_one_back() {
+    let e = env("restore2");
+    write(&e.vault, "a.md", "A");
+    write(&e.vault, "b.md", "B");
+    assert_eq!(sync(&e).status, "ok");
+    std::fs::remove_file(e.vault.join("b.md")).unwrap();
+    let d = drive(&e);
+    let m = e.mock.mutations();
+    let r = restore_run(&e, &d);
+    assert_eq!(r.status, "ok", "{:?}", r.details);
+    assert_eq!(r.downloaded, 1, "{:?}", r.details);
+    assert_eq!(read(&e.vault, "a.md").as_deref(), Some("A"));
+    assert_eq!(read(&e.vault, "b.md").as_deref(), Some("B"));
+    assert_eq!(remote(&e, "a.md").as_deref(), Some("A"));
+    assert_eq!(remote(&e, "b.md").as_deref(), Some("B"));
+    assert_eq!(e.mock.mutations(), m);
+}
+
+#[test]
+fn restore_with_both_files_deleted_brings_both_back_and_deletes_nothing_on_drive() {
+    let e = env("restore3");
+    write(&e.vault, "a.md", "A");
+    write(&e.vault, "b.md", "B");
+    assert_eq!(sync(&e).status, "ok");
+    std::fs::remove_file(e.vault.join("a.md")).unwrap();
+    std::fs::remove_file(e.vault.join("b.md")).unwrap();
+    let d = drive(&e);
+    let m = e.mock.mutations();
+    let r = restore_run(&e, &d);
+    assert_eq!(r.status, "ok", "{:?}", r.details);
+    assert_eq!(read(&e.vault, "a.md").as_deref(), Some("A"));
+    assert_eq!(read(&e.vault, "b.md").as_deref(), Some("B"));
+    assert_eq!(remote(&e, "a.md").as_deref(), Some("A"));
+    assert_eq!(remote(&e, "b.md").as_deref(), Some("B"));
+    assert!(e.mock.trashed_paths().is_empty());
+    assert_eq!(e.mock.mutations(), m, "zero remote mutations during a restore");
+}
+
+#[test]
+fn restore_ignores_a_stale_sync_state_and_the_next_sync_is_quiet() {
+    let e = env("restore-stale");
+    write(&e.vault, "a.md", "A");
+    write(&e.vault, "dir/b.md", "B");
+    write(&e.vault, "c.md", "C");
+    assert_eq!(sync(&e).status, "ok");
+    // The state now claims all three are synced. Delete two, edit the third, and let Drive change one too.
+    std::fs::remove_file(e.vault.join("a.md")).unwrap();
+    std::fs::remove_dir_all(e.vault.join("dir")).unwrap();
+    write(&e.vault, "c.md", "C edited here");
+    e.mock.put("Notora/Vault/a.md", b"A on Drive, newer");
+    let d = drive(&e);
+    let m = e.mock.mutations();
+    let r = restore_run(&e, &d);
+    assert_eq!(r.status, "ok", "{:?}", r.details);
+    assert_eq!(read(&e.vault, "a.md").as_deref(), Some("A on Drive, newer"));
+    assert_eq!(read(&e.vault, "dir/b.md").as_deref(), Some("B"));
+    assert_eq!(read(&e.vault, "c.md").as_deref(), Some("C"), "an edited file is rolled back to the Drive version");
+    assert_eq!(read(&e.vault, ".trash/c.md").as_deref(), Some("C edited here"), "the edited version is in the trash");
+    assert_eq!(remote(&e, "c.md").as_deref(), Some("C"), "and Drive is not touched");
+    assert_eq!(r.replaced, 1, "{:?}", r.details);
+    assert_eq!(e.mock.mutations(), m);
+    // The next normal sync sees the restored files as synced (nothing new, nothing deleted).
+    let next = run_allow(&e, &d);
+    assert_eq!(next.status, "ok", "{:?}", next.details);
+    assert_eq!((next.downloaded, next.deleted), (0, 0), "{:?}", next.details);
+    assert!(remote(&e, "a.md").is_some() && remote(&e, "dir/b.md").is_some());
+    assert!(e.mock.trashed_paths().is_empty(), "{:?}", e.mock.trashed_paths());
+}
+
+#[test]
+fn restore_into_an_empty_vault_with_a_leftover_state_works_the_same() {
+    let e = env("restore-empty-state");
+    write(&e.vault, "a.md", "A");
+    write(&e.vault, "b.md", "B");
+    assert_eq!(sync(&e).status, "ok");
+    // Every note is gone, only the sync state (inside .notora) is left: the vault looks empty to the user.
+    std::fs::remove_file(e.vault.join("a.md")).unwrap();
+    std::fs::remove_file(e.vault.join("b.md")).unwrap();
+    let d = drive(&e);
+    let m = e.mock.mutations();
+    let r = restore_run(&e, &d);
+    assert_eq!(r.status, "ok", "{:?}", r.details);
+    assert_eq!(read(&e.vault, "a.md").as_deref(), Some("A"));
+    assert_eq!(read(&e.vault, "b.md").as_deref(), Some("B"));
+    assert_eq!(e.mock.mutations(), m);
+}
+
+#[test]
+fn a_mass_delete_waits_for_confirmation_and_a_single_delete_does_not() {
+    let e = env("massdel");
+    for i in 0..12 {
+        write(&e.vault, &format!("n{i:02}.md"), &format!("note {i}"));
+    }
+    assert_eq!(sync(&e).status, "ok");
+    // One file: goes through at once, as designed.
+    std::fs::remove_file(e.vault.join("n00.md")).unwrap();
+    let r = sync(&e);
+    assert!(r.pending_deletes.is_empty(), "{:?}", r.details);
+    assert_eq!(r.deleted, 1);
+    assert!(e.mock.trashed_paths().contains(&"Notora/Vault/n00.md".to_string()));
+    // Six files (more than five): nothing is trashed, the list is handed back.
+    for i in 1..7 {
+        std::fs::remove_file(e.vault.join(format!("n{i:02}.md"))).unwrap();
+    }
+    let m = e.mock.mutations();
+    let r = sync(&e);
+    assert_eq!(r.status, "ok", "{:?}", r.details);
+    assert_eq!(r.pending_deletes.len(), 6, "{:?}", r.pending_deletes);
+    assert_eq!(r.deleted, 0);
+    assert_eq!(e.mock.trashed_paths().len(), 1, "no new Drive deletes without the yes");
+    assert!(remote(&e, "n03.md").is_some());
+    assert_eq!(e.mock.mutations(), m, "a cancelled mass delete changes nothing on Drive");
+    // Asking again without a yes gives the same list (the delete is only skipped, not forgotten).
+    assert_eq!(sync(&e).pending_deletes.len(), 6);
+    // The yes: they go to the Drive trash.
+    let d = drive(&e);
+    let r = run_allow(&e, &d);
+    assert!(r.pending_deletes.is_empty());
+    assert_eq!(r.deleted, 6, "{:?}", r.details);
+    assert!(remote(&e, "n03.md").is_none());
+    assert_eq!(e.mock.trashed_paths().len(), 7);
+}
+
+#[test]
+fn deleting_a_fifth_of_a_small_vault_also_asks() {
+    let e = env("massdel-pct");
+    for i in 0..4 {
+        write(&e.vault, &format!("p{i}.md"), "x");
+    }
+    assert_eq!(sync(&e).status, "ok");
+    // Three of the five files on Drive (four notes and the settings) is far over 20 percent.
+    for i in 0..3 {
+        std::fs::remove_file(e.vault.join(format!("p{i}.md"))).unwrap();
+    }
+    let r = sync(&e);
+    assert_eq!(r.pending_deletes.len(), 3, "{:?}", r.details);
+    assert!(e.mock.trashed_paths().is_empty());
+}
+
+fn restore_opts(e: &Env, d: &Drive, keep_local: bool, plan_only: bool) -> RunReport {
+    let id = engine::list_remote_vaults(d).unwrap()[0].id.clone();
+    let cancel = AtomicBool::new(false);
+    let noop = |_: &Progress| {};
+    let ctx = Ctx { root: &e.vault, vault_name: &e.name, drive: d, cancel: &cancel, deadline: None, on_progress: &noop };
+    engine::run_sync(&ctx, &Options { mode: Mode::PullOnly, trigger: "restore".into(), use_folder: Some(id), allow_mass_delete: false, keep_local, plan_only })
+}
+
+#[test]
+fn restore_rolls_an_edited_file_back_and_the_edited_version_is_in_the_trash() {
+    let e = env("rollback");
+    write(&e.vault, "note.md", "version on Drive");
+    assert_eq!(sync(&e).status, "ok");
+    write(&e.vault, "note.md", "my later edit");
+    let d = drive(&e);
+    let m = e.mock.mutations();
+    let r = restore_opts(&e, &d, false, false);
+    assert_eq!(r.status, "ok", "{:?}", r.details);
+    assert_eq!(read(&e.vault, "note.md").as_deref(), Some("version on Drive"));
+    assert_eq!(read(&e.vault, ".trash/note.md").as_deref(), Some("my later edit"), "the replaced version can be brought back");
+    assert_eq!(r.replaced, 1);
+    assert_eq!(remote(&e, "note.md").as_deref(), Some("version on Drive"));
+    assert_eq!(e.mock.mutations(), m, "zero remote mutations");
+    // The state matches: the next sync is quiet.
+    let next = sync(&e);
+    assert_eq!((next.uploaded, next.downloaded, next.deleted, next.conflicts), (0, 0, 0, 0), "{:?}", next.details);
+}
+
+#[test]
+fn restore_with_keep_my_changed_files_skips_them() {
+    let e = env("keep");
+    write(&e.vault, "edited.md", "on Drive");
+    write(&e.vault, "gone.md", "also on Drive");
+    assert_eq!(sync(&e).status, "ok");
+    write(&e.vault, "edited.md", "my edit");
+    std::fs::remove_file(e.vault.join("gone.md")).unwrap();
+    let d = drive(&e);
+    let m = e.mock.mutations();
+    let r = restore_opts(&e, &d, true, false);
+    assert_eq!(r.status, "ok", "{:?}", r.details);
+    assert_eq!(read(&e.vault, "edited.md").as_deref(), Some("my edit"), "kept");
+    assert!(read(&e.vault, ".trash/edited.md").is_none(), "nothing was trashed");
+    assert_eq!(read(&e.vault, "gone.md").as_deref(), Some("also on Drive"), "missing files still come back");
+    assert_eq!((r.replaced, r.conflicts), (0, 0));
+    assert_eq!(remote(&e, "edited.md").as_deref(), Some("on Drive"));
+    assert_eq!(e.mock.mutations(), m, "zero remote mutations");
+}
+
+#[test]
+fn the_restore_plan_counts_downloads_and_replacements_and_changes_nothing() {
+    let e = env("plan");
+    write(&e.vault, "a.md", "A");
+    write(&e.vault, "b.md", "B");
+    write(&e.vault, "same.md", "S");
+    assert_eq!(sync(&e).status, "ok");
+    std::fs::remove_file(e.vault.join("a.md")).unwrap();
+    write(&e.vault, "b.md", "B edited");
+    let d = drive(&e);
+    let m = e.mock.mutations();
+    let r = restore_opts(&e, &d, false, true);
+    assert_eq!(r.status, "ok", "{:?}", r.details);
+    assert_eq!(r.planned_downloads, 1, "{:?}", r.details);
+    assert_eq!(r.planned_replaces, 1, "{:?}", r.replace_files);
+    assert_eq!(r.replace_files, vec!["b.md".to_string()]);
+    assert!(read(&e.vault, "a.md").is_none(), "a plan writes nothing here");
+    assert_eq!(read(&e.vault, "b.md").as_deref(), Some("B edited"));
+    assert!(read(&e.vault, ".trash/b.md").is_none());
+    assert_eq!(e.mock.mutations(), m);
 }

@@ -960,6 +960,7 @@ pub fn run() {
             gsync::manager::sync_run,
             gsync::manager::sync_remote_vaults,
             gsync::manager::sync_restore,
+            gsync::manager::sync_restore_plan,
             gsync::manager::sync_dev_mock
         ])
         .run(tauri::generate_context!())

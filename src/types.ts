@@ -371,6 +371,12 @@ export interface SyncReport {
   bytesDown: number;
   details: SyncDetail[];
   conflictFiles: string[];
+  /** Files a sync did not move to the Drive trash yet, waiting for the user's yes. */
+  pendingDeletes: string[];
+  replaced: number;
+  plannedDownloads: number;
+  plannedReplaces: number;
+  replaceFiles: string[];
 }
 
 export interface RemoteVault {

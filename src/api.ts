@@ -96,9 +96,10 @@ export const api = {
   syncSetConfig: (config: SyncConfig) => invoke<void>('sync_set_config', { config }),
   syncHistory: () => invoke<SyncReport[]>('sync_history'),
   syncCancel: () => invoke<void>('sync_cancel'),
-  syncRun: (mode: 'sync' | 'pull') => invoke<void>('sync_run', { mode }),
+  syncRun: (mode: 'sync' | 'pull' | 'confirm') => invoke<void>('sync_run', { mode }),
   syncRemoteVaults: () => invoke<RemoteVault[]>('sync_remote_vaults'),
-  syncRestore: (folderId: string) => invoke<void>('sync_restore', { folderId }),
+  syncRestore: (folderId: string, keepLocal: boolean) => invoke<void>('sync_restore', { folderId, keepLocal }),
+  syncRestorePlan: (folderId: string) => invoke<SyncReport>('sync_restore_plan', { folderId }),
   syncDevMock: (action: string, a = '', b = '') => invoke<string>('sync_dev_mock', { action, a, b }),
 };
 

@@ -258,9 +258,10 @@
 </div>
 
 <ContextMenu />
+{#if ui.settingsOpen}<Settings />{/if}
+<!-- After Settings: dialogs opened from Settings (a picker, a confirmation) must stack on top of it. -->
 <Modals />
 <PdfDialog />
-{#if ui.settingsOpen}<Settings />{/if}
 <HoverPreview />
 <UpdateOverlay />
 <Toasts />

@@ -5,7 +5,7 @@ import { api, onSyncDone, onSyncStatus } from '../api';
 import { i18n, t, type Key } from '../i18n/index.svelte';
 import type { RemoteVault, SyncConfig, SyncInfo, SyncReport } from '../types';
 import { openVault } from './ops';
-import { ui } from './ui.svelte';
+import { confirmDialog, pickDialog, ui } from './ui.svelte';
 import { vault } from './vault.svelte';
 
 const blank: SyncInfo = {
@@ -60,6 +60,7 @@ export async function initSync(): Promise<void> {
   await onSyncStatus((s) => (sync.info = s));
   await onSyncDone((r) => {
     void refreshHistory();
+    if (r.pendingDeletes && r.pendingDeletes.length > 0 && r.trigger !== 'close') void confirmMassDelete(r.pendingDeletes);
     if (r.conflicts > 0) {
       sync.conflicts = [...r.conflictFiles];
       ui.toast(t('sync.conflictToast', { n: r.conflicts }), 'error');
@@ -117,12 +118,56 @@ export async function remoteVaults(): Promise<RemoteVault[]> {
   }
 }
 
-export async function restoreInto(id: string): Promise<void> {
+let massAsking = false;
+
+/** One run wants to move many files to the Drive trash: ask first. Cancel leaves them where they are. */
+export async function confirmMassDelete(files: string[]): Promise<void> {
+  if (massAsking) return;
+  massAsking = true;
   try {
-    await api.syncRestore(id);
+    const shown = files.slice(0, 8).join(', ') + (files.length > 8 ? ', ...' : '');
+    const { ok } = await confirmDialog({ title: t('sync.mass.title'), text: t('sync.mass.text', { n: files.length, files: shown }), ok: t('sync.mass.ok'), danger: true });
+    if (ok) await api.syncRun('confirm').catch((e) => ui.toast(errText(e), 'error'));
+  } finally {
+    massAsking = false;
+  }
+}
+
+export async function restoreInto(id: string, keepLocal = false): Promise<void> {
+  try {
+    await api.syncRestore(id, keepLocal);
   } catch (e) {
     ui.toast(errText(e), 'error');
   }
+}
+
+/** The whole Restore from Drive flow: choose the Drive vault, see the summary, choose to replace or keep, run. */
+export async function restoreFlow(when: (ms: number) => string): Promise<void> {
+  const found = await remoteVaults();
+  const pick = await pickDialog({
+    placeholder: t('sync.restore.pick'),
+    items: () => found.map((v) => ({ id: v.id, label: v.name, right: t('sync.restore.files', { n: v.files }), detail: v.updated ? when(v.updated) : '' })),
+    empty: t('sync.restore.empty'),
+  });
+  if (!pick) return;
+  let plan: SyncReport;
+  try {
+    plan = await api.syncRestorePlan(pick.id);
+  } catch (e) {
+    ui.toast(errText(e), 'error');
+    return;
+  }
+  if (plan.plannedDownloads === 0 && plan.plannedReplaces === 0) {
+    ui.toast(t('sync.restore.nothing'));
+    return;
+  }
+  const { ok, checked } = await confirmDialog({
+    title: t('sync.restore.title'),
+    text: t('sync.restore.summary', { n: plan.plannedDownloads, m: plan.plannedReplaces }),
+    ok: t('sync.restore'),
+    checkbox: plan.plannedReplaces > 0 ? t('sync.restore.keep') : undefined,
+  });
+  if (ok) await restoreInto(pick.id, checked);
 }
 
 export async function pullNow(): Promise<void> {

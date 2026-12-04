@@ -78,6 +78,20 @@ Tick each one. If something differs, write down the exact message on screen.
 | 14 | Add a pattern `Private` under **Do not sync**, create `Private\Secret.md`, **Back up now** | `Secret.md` is not on Drive |
 | 15 | Click **Disconnect** | The account disappears. At https://myaccount.google.com/permissions Notora is gone. Your files on Drive stay |
 
+### Restore checks (0.5.2): Restore never changes Drive
+
+Do each in a fresh state: Back up now first, then change the local vault, then **Settings, Sync, Restore from Drive**, pick the Drive vault. A summary appears ("N files will be downloaded, M changed files will be replaced by the Drive version"), with the option **Keep my changed files**. After each one, look at drive.google.com: nothing there may have changed or moved to the Drive trash.
+
+| # | Before Restore | After Restore |
+|---|----------------|---------------|
+| R1 | Back up one note, then delete it here | The note is back. It is still on Drive and not in the Drive trash |
+| R2 | Back up two notes, delete one here | The deleted one is back, the other is untouched. Drive is unchanged |
+| R3 | Back up two notes, delete both here | Both are back. Drive still has both |
+| R4 | Back up a note, edit it here, do not back up | The note shows the Drive text again. Your edited text is in the vault trash. Drive is unchanged. With **Keep my changed files** ticked the edit stays |
+| R5 | Delete 6 or more backed-up notes here, then Back up now | A question lists the count and asks before moving them to the Drive trash. Cancel leaves them on Drive; use Restore to bring them back |
+
+The picker, the summary and every other dialog opened from Settings must appear on top of Settings.
+
 Things that are good to look at while doing the above:
 
 - **Secrets.** `cmdkey /list:Notora*` shows one entry `Notora/GoogleDrive/<your email>` while connected and none after

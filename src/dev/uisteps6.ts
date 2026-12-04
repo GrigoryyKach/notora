@@ -94,6 +94,97 @@ export async function uiSteps6(check: Check, expect: (c: unknown, m: string) => 
     expect(sync.history[0].status === 'ok', `status after sign-in ${sync.history[0].status}`);
   });
 
+  await check('while a sync runs the ribbon shows a ring loader instead of the cloud, then the cloud returns', async () => {
+    for (let i = 0; i < 14; i++) await api.write(`Sync load/n${String(i).padStart(2, '0')}.md`, `note ${i}\n`);
+    await wait(300);
+    openSyncSettings();
+    q<HTMLButtonElement>('[data-sync="now"]')!.click();
+    await waitFor(() => q('[data-sync="ribbon"] .sync-loader'), 6000, 'the loader');
+    expect(!q('[data-sync="ribbon"] svg'), 'the cloud icon is shown together with the loader');
+    expect(getComputedStyle(q('.sync-loader')!).borderRadius.includes('50%'), 'the loader is not a ring');
+    await waitFor(() => !sync.info.running, 30000, 'the run to end');
+    await waitFor(() => q('[data-sync="ribbon"] svg') && !q('.sync-loader'), 3000, 'the cloud icon again');
+    await refreshHistory();
+  });
+
+  await check('dialogs opened from Settings (picker, confirmation, prompt, info) stack above it', async () => {
+    const { pickDialog, confirmDialog, promptDialog, infoDialog } = await import('../state/ui.svelte');
+    openSyncSettings();
+    await waitFor(() => q('.modal.settings'), 3000, 'Settings');
+    const onTop = (sel: string) => {
+      const el = q(sel)!;
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 30));
+      return !!hit && el.contains(hit);
+    };
+    const probes: [string, string, () => Promise<unknown>][] = [
+      ['picker', '.modal.picker', () => pickDialog({ placeholder: 'x', items: () => [{ id: 'a', label: 'A' }], empty: 'none' })],
+      ['confirmation', '.modal.small', () => confirmDialog({ title: 'T', text: 'x', ok: 'OK' })],
+      ['prompt', 'form.modal.small', () => promptDialog({ title: 'T', ok: 'OK' })],
+      ['info', '.modal.small', () => infoDialog('T', 'x')],
+    ];
+    for (const [name, sel, open] of probes) {
+      void open();
+      await waitFor(() => q(sel), 3000, `the ${name}`);
+      await wait(250);
+      expect(onTop(sel), `the ${name} opens under the Settings dialog`);
+      expect(!!q('.modal.settings'), 'Settings closed under the dialog');
+      const m = ui.modal as { resolve: (v?: never) => void } | null;
+      m?.resolve(undefined as never);
+      await waitFor(() => !ui.modal, 2000, `the ${name} to close`);
+      expect(!!q('.modal.settings'), `Settings closed after the ${name}`);
+    }
+    // The hotkey recorder is inline in Settings: it opens no dialog at all.
+  });
+
+  await check('a sync that would trash many files on Drive asks first; Cancel keeps them, the yes trashes them', async () => {
+    await backupUi();
+    const names = Array.from({ length: 7 }, (_, i) => `Sync load/n${String(i).padStart(2, '0')}.md`);
+    for (const n of names) expect((await api.syncDevMock('list')).includes(`${remotePrefix()}/${n}`), `${n} is not on Drive`);
+    await api.remove(names, 'folder', '.trash');
+    await wait(400);
+    openSyncSettings();
+    q<HTMLButtonElement>('[data-sync="now"]')!.click();
+    await waitFor(() => ui.modal && ui.modal.kind === 'confirm', 15000, 'the mass-delete confirmation');
+    const text = (q('.modal.small')?.textContent ?? '');
+    expect(/7/.test(text), `the count is missing: ${text}`);
+    ((ui.modal as { resolve: (v: boolean) => void }).resolve)(false);
+    await waitFor(() => !sync.info.running, 15000, 'the run to end');
+    await wait(300);
+    let listing = await api.syncDevMock('list');
+    expect(names.every((n) => listing.includes(`${remotePrefix()}/${n}`)), 'Cancel still removed files from Drive');
+    q<HTMLButtonElement>('[data-sync="now"]')!.click();
+    await waitFor(() => ui.modal && ui.modal.kind === 'confirm', 15000, 'the confirmation again');
+    ((ui.modal as { resolve: (v: boolean) => void }).resolve)(true);
+    await wait(500);
+    await waitFor(() => !sync.info.running, 30000, 'the confirmed run to end');
+    await wait(300);
+    listing = await api.syncDevMock('list');
+    expect(names.every((n) => !listing.includes(`${remotePrefix()}/${n}`)), 'the confirmed delete did not reach Drive');
+  });
+
+  await check('Restore from Drive shows a summary, replaces changed files (old ones to the trash) and changes nothing on Drive', async () => {
+    await backupUi();
+    await api.write('Welcome.md', 'Edited and not backed up.\n');
+    await api.remove(['Sync load/n07.md'], 'folder', '.trash');
+    await wait(400);
+    const before = await api.syncDevMock('list');
+    openSyncSettings();
+    q<HTMLButtonElement>('[data-sync="restore"]')!.click();
+    await waitFor(() => q('.modal.picker .pick-row'), 8000, 'the Drive vault picker');
+    expect(!!q('.modal.settings'), 'Settings closed under the picker');
+    q<HTMLElement>('.modal.picker .pick-row')!.click();
+    await waitFor(() => ui.modal && ui.modal.kind === 'confirm', 15000, 'the restore summary');
+    const text = q('.modal.small')?.textContent ?? '';
+    expect(/1 files will be downloaded, 1 changed files will be replaced/.test(text), `summary: ${text}`);
+    expect(!!q('.modal.small input[type=checkbox]'), 'no "Keep my changed files" option');
+    ((ui.modal as { resolve: (v: boolean) => void }).resolve)(true);
+    await waitFor(() => vault.files.includes('Sync load/n07.md'), 15000, 'the deleted note to come back');
+    await waitFor(() => !sync.info.running, 15000, 'the restore to end');
+    expect(!(await api.read('Welcome.md')).text.includes('Edited and not backed up'), 'the edited note was not rolled back');
+    expect((await api.syncDevMock('list')) === before, 'a restore changed what is on Drive');
+  });
+
   await check('Disconnect forgets the account, and sync is off until connected again', async () => {
     const dis = await waitFor(() => q<HTMLButtonElement>('[data-sync="disconnect"]'), 4000, 'the Disconnect button');
     dis.click();

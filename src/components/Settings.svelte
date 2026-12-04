@@ -10,9 +10,8 @@
   import { checkNow, startUpdate, upd } from '../state/update.svelte';
   import { vault } from '../state/vault.svelte';
   import { startPage, WIDGET_TYPES } from '../state/startpage.svelte';
-  import { backUpNow, connect, disconnect, INTERVALS, pullNow, refreshHistory, refreshSync, remoteVaults, restoreInto, setConfig, statusLine, sync } from '../state/sync.svelte';
+  import { backUpNow, connect, disconnect, INTERVALS, refreshHistory, refreshSync, restoreFlow, setConfig, statusLine, sync } from '../state/sync.svelte';
   import { openFile } from '../state/ops';
-  import { pickDialog } from '../state/ui.svelte';
   import type { VaultSettings } from '../types';
   import Icon from './Icon.svelte';
 
@@ -234,19 +233,7 @@
   };
   const when = (ms: number) => new Date(ms).toLocaleString(i18n.lang, { dateStyle: 'medium', timeStyle: 'short' });
 
-  async function restore() {
-    if (sync.info.vaultEmpty) {
-      const found = await remoteVaults();
-      const pick = await pickDialog({
-        placeholder: t('sync.restore.pick'),
-        items: () => found.map((v) => ({ id: v.id, label: v.name, right: t('sync.restore.files', { n: v.files }), detail: v.updated ? when(v.updated) : '' })),
-        empty: t('sync.restore.empty'),
-      });
-      if (pick) await restoreInto(pick.id);
-    } else {
-      await pullNow();
-    }
-  }
+  const restore = () => restoreFlow(when);
 
   const close = () => (ui.settingsOpen = false);
 </script>
@@ -388,6 +375,7 @@
                 <div class="set-row">
                   <div class="set-text">
                     <div class="set-name" data-sync="status">{statusLine(sync.info)}</div>
+                    <div class="set-desc">{t('sync.now.d')}</div>
                     {#if sync.info.running && sync.info.progress && sync.info.progress.total > 0}
                       <div class="sync-bar" role="progressbar" aria-valuemin="0" aria-valuemax={sync.info.progress.total} aria-valuenow={sync.info.progress.done}><span style:width={(100 * sync.info.progress.done) / sync.info.progress.total + '%'}></span></div>
                       <div class="set-desc sync-current">{sync.info.progress.current}</div>

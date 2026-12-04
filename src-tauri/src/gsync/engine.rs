@@ -16,6 +16,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
+/// One run that would move more than this many files, or more than this percent of the Drive copy, to the Drive trash asks first.
+pub const MASS_DELETE_COUNT: usize = 5;
+pub const MASS_DELETE_PERCENT: usize = 20;
 pub const REMOTE_ROOT: &str = "Notora";
 pub const MANIFEST: &str = ".notora-sync.json";
 const BUILTIN_EXCLUDES: &[&str] = &[
@@ -110,6 +113,14 @@ pub struct RunReport {
     pub bytes_down: u64,
     pub details: Vec<Detail>,
     pub conflict_files: Vec<String>,
+    /// Files a sync would move to the Drive trash but did not, waiting for the user to confirm (a mass delete).
+    pub pending_deletes: Vec<String>,
+    /// Restore: local files whose content was replaced by the Drive version (the old ones went to the trash).
+    pub replaced: u32,
+    /// A restore plan (nothing was changed): files to download, and changed files the restore would replace.
+    pub planned_downloads: u32,
+    pub planned_replaces: u32,
+    pub replace_files: Vec<String>,
 }
 
 #[derive(Serialize, Clone, Debug, Default)]
@@ -332,6 +343,12 @@ pub struct Options {
     pub trigger: String,
     /// Restore: use this existing Drive folder as the vault folder.
     pub use_folder: Option<String>,
+    /// The user confirmed a large number of Drive deletes (see `MASS_DELETE_COUNT`).
+    pub allow_mass_delete: bool,
+    /// Restore: leave files that differ from Drive alone (the default is to replace them with the Drive version).
+    pub keep_local: bool,
+    /// Only work out what a restore would do and report it; change nothing here or on Drive.
+    pub plan_only: bool,
 }
 
 #[allow(dead_code)]
@@ -343,6 +360,8 @@ enum Act {
     TrashRemote { path: String, id: String },
     Adopt { path: String, rec: FileRec },
     Drop(String),
+    /// Restore with "keep my changed files": leave the file, remember Drive's version as the base.
+    Keep { path: String, id: String, rev: String },
     MoveRemote { from: String, to: String, id: String },
     RenameLocal { from: String, to: String },
 }
@@ -457,6 +476,10 @@ pub fn run_sync(c: &Ctx, opts: &Options) -> RunReport {
             status_of(&reason).into()
         }
     };
+    run.report.finished = now_ms();
+    if opts.plan_only {
+        return run.report;
+    }
     run.state.last_sync = now_ms();
     run.state.last_status = run.report.status.clone();
     run.save();
@@ -475,10 +498,11 @@ fn sync_inner(run: &mut Run, opts: &Options) -> Result<(), Abort> {
     // 1. The remote folder.
     run.tick("");
     if let Some(folder) = &opts.use_folder {
-        if run.state.root_id != *folder {
-            let f = drive.get_file(folder).map_err(|e| run.map_err(e))?;
-            run.state = State { root_id: folder.clone(), vault_folder: f.name, ..Default::default() };
-        }
+        // A restore starts from a clean state: whatever an older state says about this folder (files "deleted here",
+        // "already synced") must not steer it. The state is rebuilt from what the restore brings.
+        let f = drive.get_file(folder).map_err(|e| run.map_err(e))?;
+        let acct = std::mem::take(&mut run.state.account);
+        run.state = State { account: acct, root_id: folder.clone(), vault_folder: f.name, ..Default::default() };
     }
     let mut fresh_remote = false;
     if !run.state.root_id.is_empty() {
@@ -492,6 +516,9 @@ fn sync_inner(run: &mut Run, opts: &Options) -> Result<(), Abort> {
             }
             Err(e) => return Err(run.map_err(e)),
         }
+    }
+    if run.state.root_id.is_empty() && opts.mode != Mode::Both {
+        return Err(Abort("nothing on Drive to pull yet".into()));
     }
     if run.state.root_id.is_empty() {
         let notora = drive.ensure_folder(REMOTE_ROOT, "root").map_err(|e| run.map_err(e))?;
@@ -714,7 +741,8 @@ fn sync_inner(run: &mut Run, opts: &Options) -> Result<(), Abort> {
             (None, None, Some(r)) => acts.push(Act::Download { path: p.clone(), id: r.id.clone(), rev: r.rev.clone(), size: r.size }),
             (None, Some(s), Some(r)) => {
                 // Deleted here.
-                if remote_changed(&Some(s.clone()), r) {
+                // Pull-only (restore): a file missing here is always brought back, whatever the state says about it.
+                if !both || remote_changed(&Some(s.clone()), r) {
                     acts.push(Act::Download { path: p.clone(), id: r.id.clone(), rev: r.rev.clone(), size: r.size });
                 } else if both {
                     acts.push(Act::TrashRemote { path: p.clone(), id: r.id.clone() });
@@ -748,6 +776,64 @@ fn sync_inner(run: &mut Run, opts: &Options) -> Result<(), Abort> {
         }
     }
 
+    // Restore: a file that differs is replaced by the Drive version, or left alone when the user asked to keep them.
+    if !both && opts.keep_local {
+        for a in acts.iter_mut() {
+            if let Act::Conflict { path, id, rev, .. } = a {
+                *a = Act::Keep { path: path.clone(), id: id.clone(), rev: rev.clone() };
+            }
+        }
+    }
+    if opts.plan_only {
+        let mut downloads = 0;
+        let mut replaces = Vec::new();
+        for a in &acts {
+            match a {
+                Act::Download { .. } => downloads += 1,
+                Act::Conflict { path, id, .. } => {
+                    // Both exist: it only counts when the content differs.
+                    let Ok(abs) = local_path(c.root, path) else { continue };
+                    let tmp = tmp_name(&abs);
+                    if let Some(dir) = tmp.parent() {
+                        let _ = fs::create_dir_all(dir);
+                    }
+                    match drive.download(id, &tmp) {
+                        Ok(()) => {
+                            let same = sha256_file(&tmp).ok().is_some_and(|h| run.hash_of(path).ok().is_some_and(|l| l == h));
+                            let _ = fs::remove_file(&tmp);
+                            if !same {
+                                replaces.push(path.clone());
+                            }
+                        }
+                        Err(e) if fatal(&e) => {
+                            let _ = fs::remove_file(&tmp);
+                            return Err(run.map_err(e));
+                        }
+                        Err(_) => {
+                            let _ = fs::remove_file(&tmp);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        run.report.planned_downloads = downloads;
+        run.report.planned_replaces = replaces.len() as u32;
+        run.report.replace_files = replaces.into_iter().take(50).collect();
+        return Ok(());
+    }
+
+    // A large number of Drive deletes in one run waits for the user's yes.
+    if both && !opts.allow_mass_delete {
+        let doomed: Vec<String> = acts.iter().filter_map(|a| if let Act::TrashRemote { path, .. } = a { Some(path.clone()) } else { None }).collect();
+        let n = doomed.len();
+        if n > MASS_DELETE_COUNT || (n >= 2 && n * 100 > remote.len() * MASS_DELETE_PERCENT) {
+            acts.retain(|a| !matches!(a, Act::TrashRemote { .. }));
+            run.note("info", "", &format!("{n} files would go to the Drive trash; waiting for confirmation"));
+            run.report.pending_deletes = doomed;
+        }
+    }
+
     // 4. Do it.
     run.progress.phase = "transfer".into();
     run.progress.total = acts.len() as u32;
@@ -760,7 +846,7 @@ fn sync_inner(run: &mut Run, opts: &Options) -> Result<(), Abort> {
             break;
         }
         let label = match &act {
-            Act::Upload { path, .. } | Act::Download { path, .. } | Act::Conflict { path, .. } | Act::TrashLocal(path) | Act::TrashRemote { path, .. } | Act::Adopt { path, .. } | Act::Drop(path) => path.clone(),
+            Act::Upload { path, .. } | Act::Download { path, .. } | Act::Conflict { path, .. } | Act::TrashLocal(path) | Act::TrashRemote { path, .. } | Act::Adopt { path, .. } | Act::Drop(path) | Act::Keep { path, .. } => path.clone(),
             Act::MoveRemote { to, .. } | Act::RenameLocal { to, .. } => to.clone(),
         };
         run.tick(&label);
@@ -782,7 +868,8 @@ fn sync_inner(run: &mut Run, opts: &Options) -> Result<(), Abort> {
     if run.report.errors == 0 {
         run.state.page_token = new_token;
     }
-    if work > 0 || run.state.manifest_id.is_empty() {
+    // A pull never writes to Drive, the manifest included.
+    if both && (work > 0 || run.state.manifest_id.is_empty()) {
         write_manifest(run);
     }
     Ok(())
@@ -814,6 +901,11 @@ fn apply(run: &mut Run, act: Act, local: &BTreeMap<String, Local>) -> Result<(),
     match act {
         Act::Drop(p) => {
             run.state.files.remove(&p);
+            run.bump();
+        }
+        Act::Keep { path, id, rev } => {
+            run.state.files.insert(path.clone(), FileRec { id, hash: String::new(), size: 0, mtime: 0, rev });
+            run.note("keep", &path, "kept as it is here");
             run.bump();
         }
         Act::Adopt { path, rec } => {
@@ -1028,6 +1120,27 @@ fn conflict(run: &mut Run, path: &str, id: &str, rev: &str) -> Result<(), Abort>
         run.bump();
         return Ok(());
     }
+    if opts_pull(run) {
+        // Restore: the Drive version goes into the note. The local version goes to the trash first, by the trash mode.
+        if let Err(e) = trash_local(c.root, path) {
+            let _ = fs::remove_file(&tmp);
+            run.error(path, &format!("cannot move the local version to the trash: {e}"));
+            return Ok(());
+        }
+        if let Err(e) = fs::rename(&tmp, &abs) {
+            let _ = fs::remove_file(&tmp);
+            run.error(path, &format!("cannot write: {e}"));
+            return Ok(());
+        }
+        let rec = rec_from(&abs, id, rev, &remote_hash);
+        run.report.replaced += 1;
+        run.report.bytes_down += rec.size;
+        run.note("replace", path, "the Drive version replaced the local one (which is in the trash)");
+        run.hashes.remove(path);
+        run.state.files.insert(path.to_string(), rec);
+        run.bump();
+        return Ok(());
+    }
     let stamp = chrono::Local::now().format("%Y-%m-%d %H%M").to_string();
     let copy = conflict_path(c.root, path, &stamp);
     let copy_abs = match local_path(c.root, &copy) {
@@ -1046,13 +1159,6 @@ fn conflict(run: &mut Run, path: &str, id: &str, rev: &str) -> Result<(), Abort>
     run.report.conflicts += 1;
     run.report.conflict_files.push(copy.clone());
     run.note("conflict", path, &copy);
-    if opts_pull(run) {
-        // Pull only: remember the Drive version as the base, so a later sync uploads the local one.
-        let size = fs::metadata(&copy_abs).map(|m| m.len()).unwrap_or(0);
-        run.state.files.insert(path.to_string(), FileRec { id: id.to_string(), hash: remote_hash, size, mtime: 0, rev: rev.to_string() });
-        run.bump();
-        return Ok(());
-    }
     // The local file stays and becomes the Drive version; the old Drive content now lives in the copy.
     upload_one(run, path, Some(id.to_string()))?;
     run.hashes.remove(&copy);

@@ -51,6 +51,8 @@ struct Inner {
     pub token_calls: u64,
     pub revoked: u64,
     pub requests: u64,
+    /// Drive API calls that change something (create, update, upload, trash): not GET, and not the sign-in.
+    pub mutations: u64,
     pub list_calls: u64,
     pub seen_verifier_ok: bool,
 }
@@ -117,6 +119,9 @@ impl MockDrive {
     }
     pub fn list_calls(&self) -> u64 {
         self.with(|i| i.list_calls)
+    }
+    pub fn mutations(&self) -> u64 {
+        self.with(|i| i.mutations)
     }
     pub fn requests(&self) -> u64 {
         self.with(|i| i.requests)
@@ -346,6 +351,9 @@ fn handle(mut s: TcpStream, inner: Arc<Mutex<Inner>>, port: u16) {
     let Some(req) = read_request(&mut s) else { return };
     let q = |k: &str| req.query.iter().find(|(a, _)| a == k).map(|(_, v)| v.clone());
     let mut g = inner.lock().unwrap();
+    if req.method != "GET" && (req.path.starts_with("/drive/") || req.path.starts_with("/upload/")) {
+        g.mutations += 1;
+    }
 
     // ───── OAuth ─────
     if req.method == "GET" && req.path == "/auth" {
