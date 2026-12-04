@@ -6,3 +6,7 @@ src-tauri/gen/
 .claude/
 .tmp/
 .shots/
+.env
+.env.*
+*.local
+.DS_Store

@@ -320,8 +320,10 @@ export const ru: Record<keyof typeof en, string> = {
 
   'about.text': 'Быстрое рабочее место для Markdown. Часть набора утилит NIMVORO.',
   'about.updates': 'Обновления',
+  'about.policy': 'Политика конфиденциальности',
+  'about.website': 'Сайт',
   'about.privacy': 'Конфиденциальность',
-  'about.privacyText': 'Без телеметрии. Приложение обращается только к GitHub, чтобы найти новую версию, и только если вы это разрешили.',
+  'about.privacyText': 'Без телеметрии. Приложение обращается к GitHub только чтобы найти новую версию (если вы разрешили) и к Google Диску только если вы включили синхронизацию.',
   'update.title': 'Обновление Notora',
   'update.available': 'Доступна версия {version}',
   'update.upToDate': 'У вас последняя версия.',

@@ -333,8 +333,10 @@ export const en = {
   // about and updates
   'about.text': 'A fast Markdown workspace. Part of the NIMVORO utility suite.',
   'about.updates': 'Updates',
+  'about.policy': 'Privacy policy',
+  'about.website': 'Website',
   'about.privacy': 'Privacy',
-  'about.privacyText': 'No telemetry. The app only contacts GitHub to look for a new version, and only if you allow it.',
+  'about.privacyText': 'No telemetry. The app contacts GitHub only to look for a new version (if you allow it), and Google Drive only if you turn sync on.',
   'update.title': 'Updating Notora',
   'update.available': 'Version {version} is available',
   'update.upToDate': 'You have the latest version.',

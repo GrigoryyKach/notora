@@ -3,7 +3,7 @@
   "id": "notora",
   "name": "Notora",
   "tagline": "A fast Markdown workspace for your notes",
-  "description": "Notora keeps your notes as plain Markdown files in a folder you choose, and is built to open fast and stay light. Write in live preview, link notes with [[wiki links]], search the whole vault in milliseconds, keep daily notes and templates, and edit properties in a table. It opens an existing Obsidian vault without changing it. No telemetry, works fully offline. Runs on Windows and Linux.",
+  "description": "Notora keeps your notes as plain Markdown files in a folder you choose, and is built to open fast and stay light. Write in live preview, link notes with [[wiki links]], search the whole vault in milliseconds, query notes with Dataview and Bases, draw on canvases and boards, and export to PDF. It opens an existing Obsidian vault without changing it. No telemetry, works fully offline, and can back up to your own Google Drive if you choose. Runs on Windows and Linux.",
   "features": [
     {
       "title": "Live preview editor",
@@ -27,7 +27,11 @@
     },
     {
       "title": "Light and private",
-      "text": "A small Rust core with the system web view, no telemetry and no network except the optional update check. Every command has a rebindable hotkey."
+      "text": "A small Rust core with the system web view, no telemetry and no network except the optional update check and, if you turn it on, Google Drive sync. Every command has a rebindable hotkey."
+    },
+    {
+      "title": "Backup to your own Google Drive",
+      "text": "Optional two-way sync with a folder in your Drive. Files go directly from this computer to your Drive and never through another server. Conflicts keep both versions, and a restore never changes Drive."
     }
   ],
   "category": "Productivity",
@@ -50,18 +54,19 @@
   ],
   "requirements": [
     "Windows 10/11 x64",
-    "WebView2 runtime (preinstalled on Windows 11)"
+    "WebView2 runtime (preinstalled on Windows 11)",
+    "Google Drive sync (optional) needs a Google account"
   ],
   "linux": {
     "asset": "Notora-linux-x64.tar.gz",
     "exe": "notora",
-    "requirements": "Linux x86_64 (X11 or Wayland), libwebkit2gtk-4.1 and libgtk-3 (preinstalled on most desktops; on Ubuntu/Debian: sudo apt install libwebkit2gtk-4.1-0)"
+    "requirements": "Linux x86_64 (X11 or Wayland), libwebkit2gtk-4.1 and libgtk-3 (preinstalled on most desktops; on Ubuntu/Debian: sudo apt install libwebkit2gtk-4.1-0). Google Drive sync (optional) needs a Google account. PDF export is not available on Linux yet."
   },
   "settingsDir": "%APPDATA%\\Notora",
   "i18n": {
     "ru": {
       "tagline": "Быстрое рабочее место для ваших заметок в Markdown",
-      "description": "Notora хранит заметки обычными файлами Markdown в выбранной вами папке и создана так, чтобы быстро открываться и мало весить. Пишите в живом просмотре, связывайте заметки вики-ссылками, ищите по всему хранилищу за миллисекунды, ведите ежедневные заметки и шаблоны, редактируйте свойства в таблице. Готовое хранилище Obsidian открывается без изменений. Без телеметрии, полностью офлайн. Работает в Windows и Linux.",
+      "description": "Notora хранит заметки обычными файлами Markdown в выбранной вами папке и создана так, чтобы быстро открываться и мало весить. Пишите в живом просмотре, связывайте заметки вики-ссылками, ищите по всему хранилищу за миллисекунды, делайте запросы Dataview и Bases, рисуйте на холстах и досках и экспортируйте в PDF. Готовое хранилище Obsidian открывается без изменений. Без телеметрии, полностью офлайн, а по желанию копирует заметки на ваш Google Диск. Работает в Windows и Linux.",
       "category": "Продуктивность",
       "features": [
         {
@@ -86,20 +91,25 @@
         },
         {
           "title": "Лёгкая и приватная",
-          "text": "Небольшое ядро на Rust и системный веб-просмотр, без телеметрии и без сети, кроме необязательной проверки обновлений. У каждой команды есть переназначаемая горячая клавиша."
+          "text": "Небольшое ядро на Rust и системный веб-просмотр, без телеметрии и без сети, кроме необязательной проверки обновлений и, если вы включите, синхронизации с Google Диском. У каждой команды есть переназначаемая горячая клавиша."
+        },
+        {
+          "title": "Копия на вашем Google Диске",
+          "text": "Необязательная двусторонняя синхронизация с папкой на вашем Диске. Файлы идут напрямую с этого компьютера на ваш Диск и не проходят через другие серверы. При конфликте сохраняются обе версии, а восстановление никогда не меняет Диск."
         }
       ],
       "requirements": [
         "Windows 10/11 x64",
-        "WebView2 (уже есть в Windows 11)"
+        "WebView2 (уже есть в Windows 11)",
+        "Для синхронизации с Google Диском (необязательно) нужен аккаунт Google"
       ],
       "linux": {
-        "requirements": "Linux x86_64 (X11 или Wayland), libwebkit2gtk-4.1 и libgtk-3 (есть на большинстве рабочих столов; в Ubuntu/Debian: sudo apt install libwebkit2gtk-4.1-0)"
+        "requirements": "Linux x86_64 (X11 или Wayland), libwebkit2gtk-4.1 и libgtk-3 (есть на большинстве рабочих столов; в Ubuntu/Debian: sudo apt install libwebkit2gtk-4.1-0). Для синхронизации с Google Диском (необязательно) нужен аккаунт Google. Экспорт в PDF в Linux пока недоступен."
       }
     },
     "uk": {
       "tagline": "Швидке робоче місце для ваших нотаток у Markdown",
-      "description": "Notora зберігає нотатки звичайними файлами Markdown у вибраній вами теці та створена так, щоб швидко відкриватися й мало важити. Пишіть у живому перегляді, пов’язуйте нотатки вікі-посиланнями, шукайте по всьому сховищу за мілісекунди, ведіть щоденні нотатки та шаблони, редагуйте властивості в таблиці. Готове сховище Obsidian відкривається без змін. Без телеметрії, повністю офлайн. Працює у Windows і Linux.",
+      "description": "Notora зберігає нотатки звичайними файлами Markdown у вибраній вами теці й створена так, щоб швидко відкриватися та мало важити. Пишіть у живому перегляді, пов’язуйте нотатки вікі-посиланнями, шукайте по всьому сховищу за мілісекунди, робіть запити Dataview і Bases, малюйте на полотнах і дошках та експортуйте в PDF. Готове сховище Obsidian відкривається без змін. Без телеметрії, повністю офлайн, а за бажання копіює нотатки на ваш Google Диск. Працює в Windows і Linux.",
       "category": "Продуктивність",
       "features": [
         {
@@ -124,15 +134,20 @@
         },
         {
           "title": "Легка й приватна",
-          "text": "Невелике ядро на Rust і системний веб-перегляд, без телеметрії та без мережі, окрім необов’язкової перевірки оновлень. Кожна команда має гарячу клавішу, яку можна змінити."
+          "text": "Невелике ядро на Rust і системний веб-перегляд, без телеметрії та без мережі, окрім необов’язкової перевірки оновлень і, якщо ви ввімкнете, синхронізації з Google Диском. Кожна команда має гарячу клавішу, яку можна перепризначити."
+        },
+        {
+          "title": "Копія на вашому Google Диску",
+          "text": "Необов’язкова двостороння синхронізація з текою на вашому Диску. Файли йдуть напряму з цього комп’ютера на ваш Диск і не проходять через інші сервери. У разі конфлікту зберігаються обидві версії, а відновлення ніколи не змінює Диск."
         }
       ],
       "requirements": [
         "Windows 10/11 x64",
-        "WebView2 (уже є у Windows 11)"
+        "WebView2 (уже є у Windows 11)",
+        "Для синхронізації з Google Диском (необов’язково) потрібен обліковий запис Google"
       ],
       "linux": {
-        "requirements": "Linux x86_64 (X11 або Wayland), libwebkit2gtk-4.1 і libgtk-3 (є на більшості робочих столів; в Ubuntu/Debian: sudo apt install libwebkit2gtk-4.1-0)"
+        "requirements": "Linux x86_64 (X11 або Wayland), libwebkit2gtk-4.1 і libgtk-3 (є на більшості робочих столів; в Ubuntu/Debian: sudo apt install libwebkit2gtk-4.1-0). Для синхронізації з Google Диском (необов’язково) потрібен обліковий запис Google. Експорт у PDF у Linux поки недоступний."
       }
     }
   }

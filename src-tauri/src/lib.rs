@@ -102,7 +102,8 @@ fn init_state() -> InitData {
         config: read_text(&dir.join("config.json")),
         marker_language: exe_dir.and_then(|d| marker_language(&d)),
         version: env!("CARGO_PKG_VERSION"),
-        args: std::env::args().skip(1).collect(),
+        // The switches are for tests and screenshots: a normal launch (no throwaway data folder) ignores them all.
+        args: if dev_switches_on() { std::env::args().skip(1).collect() } else { Vec::new() },
         data_dir: dir.to_string_lossy().into_owned(),
         auto_update: std::env::var(selfupdate::env_name(TOOL_ID, "AUTO_UPDATE")).is_ok_and(|v| v == "1"),
         startup_ms: STARTED.get().map(|s| s.elapsed().as_millis() as u64).unwrap_or(0),
@@ -138,6 +139,9 @@ pub fn dev_switches_on() -> bool {
 /// Folder for the demo vault (`--demo`), refreshed on every call.
 #[tauri::command]
 fn demo_vault() -> Result<String, String> {
+    if !dev_switches_on() {
+        return Err("not available".into());
+    }
     let dir = data_dir().join("demo-vault");
     demo::create(&dir).map_err(|e| e.to_string())?;
     Ok(dir.to_string_lossy().into_owned())
@@ -649,7 +653,7 @@ impl Default for Upd {
     }
 }
 
-/// Latest release of the repo through curl, or None when the check failed (or there is no repo yet).
+/// Latest release of the repo (in process, through ureq), or None when the check failed (or there is no repo yet).
 #[tauri::command(async)]
 fn check_update(upd: State<Upd>) -> Option<Latest> {
     let r = selfupdate::fetch_release(TOOL_ID, REPO)?;
@@ -729,7 +733,7 @@ fn open_in_browser(url: &str) {
 /// Only links to the project's GitHub and the support page are opened.
 #[tauri::command]
 fn open_url(url: String) {
-    if url.starts_with("https://github.com/GrigoryyKach/") || url == "https://donatello.to/MicsGame" {
+    if url.starts_with("https://github.com/GrigoryyKach/") || url.starts_with("https://grigoryykach.github.io/notora/") || url == "https://donatello.to/MicsGame" {
         open_in_browser(&url);
     }
 }

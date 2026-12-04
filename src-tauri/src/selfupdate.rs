@@ -1,7 +1,7 @@
 //! NIMVORO shared module: self-update of a tool that was installed without the launcher.
 //!
-//! Copied byte for byte into every Rust tool of the suite. No HTTP, zip or hash crates: downloads go through
-//! `curl`, archives through `tar` (bsdtar reads zip on Windows), and SHA-256 is implemented here.
+//! Notora's copy differs from the suite's: downloads and the GitHub API call run in process through `ureq` (rustls),
+//! with no helper program. Archives still go through `tar` (bsdtar reads zip on Windows), and SHA-256 is implemented here.
 //! The behaviour is described in `tasks/selfupdate-design.md`; `nimvoro.rs` wires it into `Updater::apply`.
 //!
 //! Flow: download -> verify SHA-256 (GitHub `digest`) -> extract to `.update-staging` -> swap files
@@ -102,12 +102,10 @@ pub fn api_url(id: &str, repo: &str) -> (String, bool) {
     }
 }
 
-fn curl() -> Command {
-    let mut c = Command::new(if cfg!(windows) { "curl.exe" } else { "curl" });
-    c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-    #[cfg(windows)]
-    c.creation_flags(CREATE_NO_WINDOW);
-    c
+const UA: &str = "NIMVORO-updater";
+
+fn agent(timeout: Duration) -> ureq::Agent {
+    ureq::AgentBuilder::new().redirects(5).try_proxy_from_env(true).timeout_connect(Duration::from_secs(15)).timeout(timeout).user_agent(UA).build()
 }
 
 pub fn parse_release(v: &Value) -> Option<Release> {
@@ -134,15 +132,10 @@ pub fn parse_release(v: &Value) -> Option<Release> {
 
 pub fn fetch_release(id: &str, repo: &str) -> Option<Release> {
     let (url, _) = api_url(id, repo);
-    let out = curl()
-        .args(["-sfL", "--max-time", "10", "-H", "Accept: application/vnd.github+json", "-A", "NIMVORO-updater", &url])
-        .stdout(Stdio::piped())
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    parse_release(&serde_json::from_slice(&out.stdout).ok()?)
+    let resp = agent(Duration::from_secs(10)).get(&url).set("Accept", "application/vnd.github+json").call().ok()?;
+    let mut body = Vec::new();
+    std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_reader(), 4 * 1024 * 1024), &mut body).ok()?;
+    parse_release(&serde_json::from_slice(&body).ok()?)
 }
 
 /// The archive for this platform: `*-win-x64.zip` or `*-linux-x64.tar.gz`.
@@ -457,26 +450,35 @@ fn extract(archive: &Path, to: &Path) -> Result<(), UpdateError> {
     }
 }
 
-fn download(a: &Asset, to: &Path, shared: &Shared, allow_http: bool) -> Result<(), UpdateError> {
+pub fn download(a: &Asset, to: &Path, shared: &Shared, allow_http: bool) -> Result<(), UpdateError> {
     let ok_url = a.url.starts_with("https://") || (allow_http && a.url.starts_with("http://127.0.0.1"));
     if !ok_url {
         return Err(UpdateError::Download);
     }
     let _ = std::fs::remove_file(to);
-    let mut child = curl()
-        .args(["-fsSL", "--max-time", "900", "-A", "NIMVORO-updater", "-o"])
-        .arg(to)
-        .arg(&a.url)
-        .spawn()
-        .map_err(|_| UpdateError::Download)?;
+    let resp = agent(Duration::from_secs(900)).get(&a.url).call().map_err(|_| UpdateError::Download)?;
+    let total = resp.header("Content-Length").and_then(|v| v.parse::<u64>().ok()).unwrap_or(a.size);
+    let mut reader = resp.into_reader();
+    let mut file = std::fs::File::create(to).map_err(|_| UpdateError::Download)?;
+    let mut buf = vec![0u8; 64 * 1024];
+    let mut done = 0u64;
+    let mut last = std::time::Instant::now();
     loop {
-        let done = std::fs::metadata(to).map(|m| m.len()).unwrap_or(0);
-        set_phase(shared, Phase::Downloading { done, total: a.size.max(done) });
-        match child.try_wait() {
-            Ok(Some(s)) if s.success() => break,
-            Ok(Some(_)) | Err(_) => return Err(UpdateError::Download),
-            Ok(None) => std::thread::sleep(Duration::from_millis(100)),
+        let n = std::io::Read::read(&mut reader, &mut buf).map_err(|_| UpdateError::Download)?;
+        if n == 0 {
+            break;
         }
+        std::io::Write::write_all(&mut file, &buf[..n]).map_err(|_| UpdateError::Download)?;
+        done += n as u64;
+        if last.elapsed() > Duration::from_millis(100) {
+            last = std::time::Instant::now();
+            set_phase(shared, Phase::Downloading { done, total: total.max(done) });
+        }
+    }
+    drop(file);
+    if a.size > 0 && done != a.size {
+        let _ = std::fs::remove_file(to);
+        return Err(UpdateError::Download);
     }
     let len = std::fs::metadata(to).map(|m| m.len()).unwrap_or(0);
     set_phase(shared, Phase::Downloading { done: len, total: len });

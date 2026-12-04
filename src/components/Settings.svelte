@@ -31,6 +31,8 @@
     placeholder?: string;
   }
 
+  const SITE_URL = 'https://grigoryykach.github.io/notora/';
+  const PRIVACY_URL = 'https://grigoryykach.github.io/notora/privacy/';
   const TABS = ['general', 'editor', 'files', 'daily', 'templates', 'hotkeys', 'start', 'canvas', 'board', 'sync', 'about'] as const;
   const SOON = new Set<string>();
 
@@ -330,7 +332,7 @@
       {:else if tab === 'sync'}
         <h2>{t('settings.sync')}</h2>
         <div class="set-card sync-privacy">
-          <div class="set-row"><div class="set-text"><div class="set-desc sync-privacy-text">{t('sync.privacy')}</div></div></div>
+          <div class="set-row"><div class="set-text"><div class="set-desc sync-privacy-text">{t('sync.privacy')} <button class="link-btn" data-sync="policy" onclick={() => void api.openUrl(PRIVACY_URL)}>{t('about.policy')}</button></div></div></div>
         </div>
         {#if !sync.info.available}
           <div class="banner warn sync-banner"><Icon name="alert" size={15} /><span class="grow"><b>{t('sync.unavailable')}</b> {t('sync.unavailable.d')}</span></div>
@@ -494,6 +496,10 @@
             <div class="set-text">
               <div class="set-name">{t('about.privacy')}</div>
               <div class="set-desc">{t('about.privacyText')}</div>
+            </div>
+            <div class="set-control">
+              <button class="btn" data-about="privacy" onclick={() => void api.openUrl(PRIVACY_URL)}>{t('about.policy')}</button>
+              <button class="btn" data-about="website" onclick={() => void api.openUrl(SITE_URL)}>{t('about.website')}</button>
             </div>
           </div>
         </div>

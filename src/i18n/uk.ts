@@ -320,8 +320,10 @@ export const uk: Record<keyof typeof en, string> = {
 
   'about.text': 'Швидке робоче місце для Markdown. Частина набору утиліт NIMVORO.',
   'about.updates': 'Оновлення',
+  'about.policy': 'Політика конфіденційності',
+  'about.website': 'Сайт',
   'about.privacy': 'Конфіденційність',
-  'about.privacyText': 'Без телеметрії. Застосунок звертається лише до GitHub, щоб знайти нову версію, і лише якщо ви це дозволили.',
+  'about.privacyText': 'Без телеметрії. Застосунок звертається до GitHub лише щоб знайти нову версію (якщо ви дозволили) і до Google Диска лише якщо ви ввімкнули синхронізацію.',
   'update.title': 'Оновлення Notora',
   'update.available': 'Доступна версія {version}',
   'update.upToDate': 'У вас остання версія.',

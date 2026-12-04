@@ -3,7 +3,30 @@
 A fast Markdown workspace, part of the NIMVORO utility suite. Notes are plain `.md` files in a folder you choose (a "vault"). Notora opens an existing Obsidian vault too and never changes its `.obsidian` folder.
 Tauri 2: a Rust core (files, index, search, link updates, watcher) and a Svelte 5 + CodeMirror 6 interface on the system web view. One executable, no telemetry, fully offline.
 
-This is **stage N5** (0.5.2), the last: everything from N1 to N4, plus backup and sync with your own Google Drive.
+Version 1.0.0. Website: <https://grigoryykach.github.io/notora/>. Privacy policy: <https://grigoryykach.github.io/notora/privacy/>.
+
+![Notora: live preview, file tree and the right panel](assets/screenshots/1.png)
+
+## What is in it
+
+| Area | In short |
+|---|---|
+| Editor | Reading, live preview and source modes; Obsidian syntax; properties table; templates; daily notes; atomic autosave |
+| Links | Wiki links with aliases, headings and blocks; backlinks, outline, tags; renaming a note updates every link |
+| Dataview | A from-scratch query engine for `dataview` blocks (TABLE, LIST, TASK, CALENDAR), no scripts |
+| Bases | `.base` database views (table and cards) with formulas and cell editing |
+| Start page | A dashboard of widgets: counts, heat map, recent notes, tasks, tags |
+| Canvas and boards | Excalidraw drawings (`.excalidraw`) and JSON Canvas boards (`.canvas`) with mind-map mode |
+| Calendar | A month grid that opens daily and weekly notes |
+| PDF | Export a note to PDF with real, selectable text (Windows) |
+| Split view and windows | Nested panes, drag tabs between them, extra windows on the same vault |
+| Sync | Optional two-way backup with your own Google Drive, conflicts keep both versions |
+
+## Obsidian compatibility
+
+- **Read, never touched:** an existing Obsidian vault opens as it is. Notora reads the notes, `.canvas` boards, `.base` files, `.excalidraw` drawings and Excalidraw notes (`.excalidraw.md`, read-only), and it never writes to the `.obsidian` folder. Its own settings live in `<vault>/.notora/`.
+- **Same formats:** plain Markdown, `[[wiki links]]`, frontmatter, callouts, embeds and tags as Obsidian writes them; JSON Canvas 1.0 boards and Obsidian's `.base` YAML. Unknown fields in a board are kept byte for byte.
+- **Not supported:** Obsidian plugins and themes, and **DataviewJS** (`dataviewjs` blocks and `$=` inline code). Running the JavaScript inside notes is a security risk, so Notora does not run any script from a note; those blocks stay as plain code. Dataview queries (DQL) are supported, see below for the differences.
 
 ## Platforms
 
@@ -213,13 +236,21 @@ Settings, Sync. Your files go directly from this computer to your own Google Dri
 - Never synced: `.trash`, `.git`, the per-device layout and sync state files, temp files, symlinks, and your own **Do not sync** patterns.
 - Conflicts never lose text: the Drive version is saved next to the note as `Name (conflict YYYY-MM-DD HHmm from Drive).ext`. A delete on one side never beats an edit on the other. Deletes go to the Drive trash or your local trash mode.
 - **Restore from Drive** fills an empty vault, settings included.
-- Builds need your own Google client: set `NOTORA_GOOGLE_CLIENT_ID` and `NOTORA_GOOGLE_CLIENT_SECRET` when building. Without them the section says sync is not available. The release workflow reads them from two repository secrets, `NOTORA_GOOGLE_CLIENT_ID` and `NOTORA_GOOGLE_CLIENT_SECRET`; if either is missing the build still succeeds without sign-in. HTTPS runs in process (`ureq` with rustls), with no helper program. See `docs/SYNC-CHECKLIST.md` for the live check. Tests use a local mock Drive server.
+- **Restore from Drive** is pull-only: it never changes anything on Drive. It downloads what is missing and replaces a changed note with the Drive version (your version goes to the trash first), with a summary and a *Keep my changed files* option before it runs. A normal backup that would trash many Drive files asks first.
+- Builds need a Google OAuth client (type Desktop app, scope `drive.file`). It is compiled in from two environment variables set at build time, `NOTORA_GOOGLE_CLIENT_ID` and `NOTORA_GOOGLE_CLIENT_SECRET`. Without them the build works and the Sync section says it is not available.
+- HTTPS runs in process (`ureq` with rustls), with no helper program. See `docs/SYNC-CHECKLIST.md` for the live check. Tests use a local mock Drive server.
 
 ## Safety
 
 - Every file operation goes through Rust and is confined to the opened vault: paths are canonicalised, `..`, absolute paths, drive letters and links or junctions that point outside the vault are refused (tested, including a junction escape). `.obsidian/` and `.notora/` are not reachable through the file API.
 - Nothing is written outside the vault except the app's own config folder.
-- No telemetry. The only network request is the update check (GitHub, switchable in Settings). Remote images in notes are not loaded.
+- No telemetry. Network use is limited to the update check (GitHub, switchable in Settings) and, only if you turn it on, Google Drive sync. Remote images in notes are not loaded.
+
+## Privacy
+
+Notora has no server, no account system and no analytics. Your notes stay in the folder you choose. It talks to the network in two cases only: the update check against GitHub releases, and Google Drive sync if you turn it on. Sync uses the `drive.file` scope, so Notora can see only the files it created; files go directly between this computer and your own Drive, sign-in tokens are kept in the system keychain on this computer, and disconnecting revokes the access. Nothing is sent to the author or to any third party. The full policy: <https://grigoryykach.github.io/notora/privacy/>.
+
+Notora's use and transfer of information received from Google APIs will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 
 ## Performance
 
@@ -239,6 +270,8 @@ npm test                                        # TypeScript: editor decorations
 cargo test --manifest-path src-tauri/Cargo.toml # Rust: confinement, index, links, search, templates, watcher
 npx tauri build --no-bundle                     # src-tauri/target/release/Notora(.exe)
 ```
+
+**Release builds on GitHub.** `.github/workflows/release.yml` builds Windows (MSVC) and `ubuntu-22.04` and publishes both archives on a `v*` tag. Set two **repository secrets** so the release has Google sign-in: `NOTORA_GOOGLE_CLIENT_ID` and `NOTORA_GOOGLE_CLIENT_SECRET`. They reach only the two build steps. If a secret is missing the build still succeeds, without Google sign-in.
 
 Checks that run the real window with a throwaway data folder (`scripts/*.ps1`, Windows PowerShell):
 
@@ -267,4 +300,10 @@ powershell -File scripts\shot.ps1 -Out shot.png -AppArgs '--demo','--open','Welc
 
 ## Support
 
-If you find Notora useful, you can support its development: https://donatello.to/MicsGame (a QR code is in Settings → About).
+If you find Notora useful, you can support its development: <https://donatello.to/MicsGame>. A QR code is in Settings → About.
+
+<img src="assets/support-qr.png" alt="QR code for https://donatello.to/MicsGame" width="140">
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Third-party licences: Excalidraw and React are MIT; the bundled fonts (Excalifont, Virgil, Cascadia Code, Nunito, Liberation Sans, Lilita One, Comic Shanns, IBM Plex) are under the SIL Open Font License or compatible free licences.

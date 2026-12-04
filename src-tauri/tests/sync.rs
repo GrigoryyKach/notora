@@ -1,5 +1,5 @@
 //! The Google Drive sync against the mock Drive server (`gsync::mock`): no real Google account or network is used.
-//! HTTP goes through the system `curl` to a loopback server, exactly as in the app.
+//! HTTP goes in process (ureq) to a loopback server, exactly as in the app.
 use notora_lib::gsync::drive::Drive;
 use notora_lib::gsync::engine::{self, Ctx, Mode, Options, Progress, RunReport};
 use notora_lib::gsync::keystore::{MemStore, Secrets};
