@@ -8,6 +8,8 @@
 //   --search <query>        show the vault search with this query
 //   --settings [tab]        open Settings
 //   --shot <name[,name]>    script the screen for a screenshot (see `shot`)
+//   --vault-b <folder>      a second (empty) vault the `sync-restore` shot switches to
+//   --selftest-n5           only the Google Drive sync steps (against the in-process mock Drive)
 //   --bench <note>          measure typing in a long note and write reports/typing.json
 //   --scroll <px>           scroll the open note by this much
 //   --selftest              run the flows of the app against the vault and write reports/selftest.json
@@ -27,8 +29,10 @@ import type { ThemeChoice, ViewMode } from '../types';
 
 const NL = String.fromCharCode(10);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let ARGS: string[] = [];
 
 export async function runDevArgs(args: string[]): Promise<boolean> {
+  ARGS = args;
   const get = (k: string) => {
     const i = args.indexOf(k);
     return i >= 0 && i + 1 < args.length && !args[i + 1].startsWith('--') ? args[i + 1] : undefined;
@@ -65,6 +69,7 @@ export async function runDevArgs(args: string[]): Promise<boolean> {
   if (shotName) setTimeout(() => void shots(shotName), 1500);
   if (args.includes('--selftest')) setTimeout(() => void import('./selftest').then((m) => m.runSelfTest()), 1500);
   if (args.includes('--pdf-test')) setTimeout(() => void import('./pdftest').then((m) => m.pdfTest(get('--pdf-test') ?? 'Welcome.md')), 1500);
+  if (args.includes('--selftest-n5')) setTimeout(() => void import('./selftest').then((m) => m.runSelfTest('n5')), 1500);
   if (args.includes('--selftest-n4')) setTimeout(() => void import('./selftest').then((m) => m.runSelfTest('n4')), 1500);
   if (args.includes('--bench-n3')) setTimeout(() => void import('./benchn3').then((m) => m.benchN3()), 1500);
   if (args.includes('--bench-n2')) setTimeout(() => void import('./benchn2').then((m) => m.benchN2()), 1500);
@@ -84,6 +89,12 @@ async function shots(names: string) {
 
 /** Opens a menu or panel the way a click would, so a screenshot can show it. Events are synthetic DOM events inside this window. */
 async function shot(name: string) {
+  if (name.startsWith('sync-')) {
+    const i = ARGS.indexOf('--vault-b');
+    const { syncShot } = await import('./syncshots');
+    await syncShot(name, i >= 0 ? ARGS[i + 1] : undefined);
+    return;
+  }
   if (name === 'more-menu') {
     q<HTMLButtonElement>('.view-actions button[aria-haspopup]')?.click();
   } else if (name === 'folder-menu') {

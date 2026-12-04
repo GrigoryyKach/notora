@@ -311,3 +311,71 @@ export interface WritingStats {
   days: Record<string, number>;
   words: Record<string, number>;
 }
+
+// ───────────── Google Drive sync (src-tauri/src/gsync) ─────────────
+
+export interface SyncConfig {
+  /** `off`, `15m`, `1h`, `6h` or `1d`. */
+  interval: string;
+  excludes: string[];
+}
+
+export interface SyncProgress {
+  phase: string;
+  done: number;
+  total: number;
+  bytesDone: number;
+  current: string;
+}
+
+export interface SyncInfo {
+  available: boolean;
+  mock: boolean;
+  connected: boolean;
+  account: string;
+  reauth: boolean;
+  connecting: boolean;
+  running: boolean;
+  progress: SyncProgress | null;
+  offline: boolean;
+  lastError: string;
+  vaultOpen: boolean;
+  vaultEmpty: boolean;
+  vaultName: string;
+  hasState: boolean;
+  lastSync: number;
+  lastStatus: string;
+  nextDue: number;
+  config: SyncConfig;
+}
+
+export interface SyncDetail {
+  kind: string;
+  path: string;
+  note: string;
+}
+
+export interface SyncReport {
+  id: number;
+  started: number;
+  finished: number;
+  trigger: string;
+  mode: string;
+  status: string;
+  uploaded: number;
+  downloaded: number;
+  deleted: number;
+  conflicts: number;
+  errors: number;
+  bytesUp: number;
+  bytesDown: number;
+  details: SyncDetail[];
+  conflictFiles: string[];
+}
+
+export interface RemoteVault {
+  id: string;
+  name: string;
+  files: number;
+  updated: number;
+}

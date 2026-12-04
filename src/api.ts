@@ -5,7 +5,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type {
   AliasEntry, Backlinks, Entry, IndexStats, InitData, Inserted, LinkFormat, MoveReport, NoteInfo, PropertyInfo, Resolved, SearchResult,
-  TagCount, TrashMode, UpdatePhase, VaultInfo, QueryOut, BaseOut, StartStats,
+  TagCount, TrashMode, UpdatePhase, VaultInfo, QueryOut, BaseOut, StartStats, SyncInfo, SyncConfig, SyncReport, RemoteVault,
 } from './types';
 
 export interface PdfOptions {
@@ -89,7 +89,20 @@ export const api = {
   checkUpdate: () => invoke<{ tag: string; url: string } | null>('check_update'),
   applyUpdate: () => invoke<'launcher' | 'self' | 'page'>('apply_update'),
   updatePhase: () => invoke<UpdatePhase>('update_phase'),
+  syncInfo: () => invoke<SyncInfo>('sync_info'),
+  syncConnect: (lang: string) => invoke<string>('sync_connect', { lang }),
+  syncConnectCancel: () => invoke<void>('sync_connect_cancel'),
+  syncDisconnect: () => invoke<void>('sync_disconnect'),
+  syncSetConfig: (config: SyncConfig) => invoke<void>('sync_set_config', { config }),
+  syncHistory: () => invoke<SyncReport[]>('sync_history'),
+  syncCancel: () => invoke<void>('sync_cancel'),
+  syncRun: (mode: 'sync' | 'pull') => invoke<void>('sync_run', { mode }),
+  syncRemoteVaults: () => invoke<RemoteVault[]>('sync_remote_vaults'),
+  syncRestore: (folderId: string) => invoke<void>('sync_restore', { folderId }),
+  syncDevMock: (action: string, a = '', b = '') => invoke<string>('sync_dev_mock', { action, a, b }),
 };
 
 export const onVaultChanged = (f: (paths: string[]) => void): Promise<UnlistenFn> => listen<string[]>('vault-changed', (e) => f(e.payload));
 export const onIndexReady = (f: (s: IndexStats) => void): Promise<UnlistenFn> => listen<IndexStats>('index-ready', (e) => f(e.payload));
+export const onSyncStatus = (f: (s: SyncInfo) => void): Promise<UnlistenFn> => listen<SyncInfo>('sync-status', (e) => f(e.payload));
+export const onSyncDone = (f: (r: SyncReport) => void): Promise<UnlistenFn> => listen<SyncReport>('sync-done', (e) => f(e.payload));

@@ -24,6 +24,7 @@
   import * as ops from './state/ops';
   import { ui } from './state/ui.svelte';
   import { checkNow, upd } from './state/update.svelte';
+  import { initSync } from './state/sync.svelte';
   import { vault } from './state/vault.svelte';
   import { LEFT_MAX, LEFT_MIN, RIGHT_MAX, RIGHT_MIN, ws } from './state/workspace.svelte';
   import { runDevArgs } from './dev/args';
@@ -221,6 +222,7 @@
           }
         }),
       );
+      void initSync();
       if (cfg.checkUpdates) setTimeout(() => void checkNow(true), 4000);
       if (init.autoUpdate) setTimeout(() => void checkNow(true), 500);
     })();

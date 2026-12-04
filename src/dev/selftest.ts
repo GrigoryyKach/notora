@@ -8,6 +8,7 @@ import { uiSteps2 } from './uisteps2';
 import { uiSteps3 } from './uisteps3';
 import { uiSteps4 } from './uisteps4';
 import { uiSteps5 } from './uisteps5';
+import { uiSteps6 } from './uisteps6';
 import * as ops from '../state/ops';
 import { vault } from '../state/vault.svelte';
 import { ui } from '../state/ui.svelte';
@@ -47,7 +48,7 @@ export async function runSelfTest(only?: string): Promise<void> {
   };
 
   for (let i = 0; i < 50 && !vault.stats; i++) await wait(100);
-  if (only !== 'n4') {
+  if (only !== 'n4' && only !== 'n5') {
   await check('the vault is open and listed', () => {
     expect(vault.info, 'no vault');
     expect(vault.files.includes('Welcome.md'), 'Welcome.md missing');
@@ -150,7 +151,8 @@ export async function runSelfTest(only?: string): Promise<void> {
   await uiSteps3(check, expect);
   await uiSteps4(check, expect);
   }
-  await uiSteps5(check, expect);
+  if (only !== 'n5') await uiSteps5(check, expect);
+  await uiSteps6(check, expect);
 
   await api.writeReport('selftest.json', JSON.stringify({ ok: steps.every((s) => s.ok), steps }, null, 2));
 }

@@ -1,0 +1,35 @@
+/* Google Drive sync (Settings -> Sync). */
+.sync-privacy { margin-bottom: 12px; }
+.sync-privacy-text { font-size: var(--fs-body); line-height: 22px; color: var(--text); padding: 12px 0; }
+.sync-banner { border: 1px solid var(--line); border-radius: var(--r-md); margin: 0 0 12px; align-items: flex-start; }
+.sync-account { font-family: var(--mono); font-size: var(--fs-small); color: var(--text); word-break: break-all; }
+.sync-warn { color: var(--warn-text); }
+.sync-gap { margin-top: 16px; }
+.sync-bar { height: 6px; border-radius: 3px; background: var(--raised-2); margin: 8px 0 4px; overflow: hidden; }
+.sync-bar span { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width var(--t-fast) var(--ease); }
+.sync-current { font-family: var(--mono); font-size: var(--fs-meta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 360px; }
+.sync-conflicts ul { margin: 6px 0 0; padding-left: 18px; }
+.sync-conflicts li { margin: 2px 0; word-break: break-all; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--accent-text); font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.sync-history { padding: 4px 0; }
+.sync-run { border-bottom: 1px solid var(--line); }
+.sync-run:last-child { border-bottom: 0; }
+.sync-run-head { width: 100%; display: flex; align-items: center; gap: 8px; padding: 9px 16px; background: none; border: 0; color: var(--text); font: inherit; font-size: var(--fs-small); text-align: left; cursor: pointer; }
+.sync-run-head:hover { background: color-mix(in srgb, var(--text) var(--hover-mix, 6%), transparent); }
+.sync-when { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync-status { color: var(--text-2); white-space: nowrap; }
+.sync-run.bad .sync-status { color: var(--warn-text); }
+.sync-counts { display: flex; gap: 10px; font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; }
+.sync-counts .hot { color: var(--warn-text); font-weight: 500; }
+.sync-details { padding: 0 16px 10px 37px; font-size: var(--fs-meta); }
+.sync-detail { display: flex; gap: 8px; padding: 2px 0; min-width: 0; }
+.sync-detail .k { color: var(--text-2); flex: none; min-width: 120px; }
+.sync-detail .p { font-family: var(--mono); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync-detail .n { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync-detail.bad .k, .sync-detail.bad .n { color: var(--bad-text); }
+.sync-detail.conf .k { color: var(--warn-text); }
+.sync-empty { padding: 14px 16px; }
+.rbtn.syncing svg { animation: sync-spin 1.4s linear infinite; }
+.rbtn.warn { color: var(--warn-text); }
+@keyframes sync-spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rbtn.syncing svg { animation: none; } }

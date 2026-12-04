@@ -2203,10 +2203,11 @@ dependencies = [
 
 [[package]]
 name = "notora"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "chrono",
  "dirs",
+ "getrandom 0.3.4",
  "lopdf",
  "notify",
  "regex",

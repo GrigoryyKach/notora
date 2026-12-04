@@ -3,7 +3,7 @@
 A fast Markdown workspace, part of the NIMVORO utility suite. Notes are plain `.md` files in a folder you choose (a "vault"). Notora opens an existing Obsidian vault too and never changes its `.obsidian` folder.
 Tauri 2: a Rust core (files, index, search, link updates, watcher) and a Svelte 5 + CodeMirror 6 interface on the system web view. One executable, no telemetry, fully offline.
 
-This is **stage N4** (0.4.2): the core (N1), Dataview, Bases and a start page (N2), canvases and boards (N3), and now a calendar, export to PDF, split view, new windows, Mermaid diagrams and a better find and replace. The last stage adds backup to your own Google Drive (N5); its entry is already in Settings, disabled and marked "Coming soon".
+This is **stage N5** (0.5.0), the last: everything from N1 to N4, plus backup and sync with your own Google Drive.
 
 ## Platforms
 
@@ -203,6 +203,17 @@ Every command is listed in Settings → Hotkeys: search by name, record a combin
 | Add file property | `Ctrl+;` |
 
 `Ctrl+Shift+F` is the vault search, so find-and-replace in a file is `Ctrl+H`, as in Obsidian.
+
+## Sync with Google Drive
+
+Settings, Sync. Your files go directly from this computer to your own Google Drive. They never pass through any other server, and you can disconnect at any time.
+
+- Sign in uses your browser (loopback redirect, PKCE) and the narrow `drive.file` scope: Notora sees only the files it created. Tokens are kept in the system keychain (Windows Credential Manager; `secret-tool` on Linux), never in a file or a log.
+- Each vault goes to `Notora/<vault name>` in your Drive. Changes are detected by content hash locally and by the Drive changes feed remotely, so a quiet run is cheap. Runs happen on **Back up now**, on a chosen interval (after the first manual backup) and briefly on close.
+- Never synced: `.trash`, `.git`, the per-device layout and sync state files, temp files, symlinks, and your own **Do not sync** patterns.
+- Conflicts never lose text: the Drive version is saved next to the note as `Name (conflict YYYY-MM-DD HHmm from Drive).ext`. A delete on one side never beats an edit on the other. Deletes go to the Drive trash or your local trash mode.
+- **Restore from Drive** fills an empty vault, settings included.
+- Builds need your own Google client: set `NOTORA_GOOGLE_CLIENT_ID` and `NOTORA_GOOGLE_CLIENT_SECRET` when building. Without them the section says sync is not available. See `docs/SYNC-CHECKLIST.md` for the live check. Tests use a local mock Drive server.
 
 ## Safety
 

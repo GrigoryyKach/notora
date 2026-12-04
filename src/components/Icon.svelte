@@ -72,6 +72,7 @@
     alignBottom: 'M3 20h18M6 4v12h4V4zM14 9v7h4V9z',
     distH: 'M4 3v18M20 3v18M9 8h6v8H9z',
     distV: 'M3 4h18M3 20h18M8 9h8v6H8z',
+    cloud: 'M17.5 19H9a7 7 0 116.71-9h1.79a4.5 4.5 0 110 9z',
     arrowRight: 'M5 12h14M13 6l6 6-6 6',
   };
 </script>

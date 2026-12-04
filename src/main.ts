@@ -6,5 +6,6 @@ import './editor.css';
 import './n2.css';
 import './n3.css';
 import './n4.css';
+import './n5.css';
 
 mount(App, { target: document.getElementById('app')! });

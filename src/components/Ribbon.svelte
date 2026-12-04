@@ -5,6 +5,7 @@
   import { ui } from '../state/ui.svelte';
   import { vault } from '../state/vault.svelte';
   import { ws } from '../state/workspace.svelte';
+  import { sync } from '../state/sync.svelte';
   import Icon from './Icon.svelte';
 
   const hint = (id: string) => {
@@ -34,6 +35,9 @@
     {/if}
     {#if ui.updateAvailable}
       <button class="rbtn accent" title={t('update.available', { version: ui.updateAvailable.tag.replace(/^v/, '') })} aria-label={t('update.available', { version: ui.updateAvailable.tag.replace(/^v/, '') })} onclick={() => ((ui.settingsTab = 'about'), (ui.settingsOpen = true))}><Icon name="refresh" size={18} /></button>
+    {/if}
+    {#if sync.info.connected}
+      <button class="rbtn" class:syncing={sync.info.running} class:warn={sync.info.reauth || sync.info.offline} data-sync="ribbon" title={t('ribbon.sync')} aria-label={t('ribbon.sync')} onclick={() => ((ui.settingsTab = 'sync'), (ui.settingsOpen = true))}><Icon name="cloud" size={18} /></button>
     {/if}
     <button class="rbtn" title={t('ribbon.settings') + hint('app.settings')} aria-label={t('ribbon.settings')} onclick={() => (ui.settingsOpen = true)}><Icon name="settings" size={18} /></button>
   </div>

@@ -10,6 +10,9 @@
   import { checkNow, startUpdate, upd } from '../state/update.svelte';
   import { vault } from '../state/vault.svelte';
   import { startPage, WIDGET_TYPES } from '../state/startpage.svelte';
+  import { backUpNow, connect, disconnect, INTERVALS, pullNow, refreshHistory, refreshSync, remoteVaults, restoreInto, setConfig, statusLine, sync } from '../state/sync.svelte';
+  import { openFile } from '../state/ops';
+  import { pickDialog } from '../state/ui.svelte';
   import type { VaultSettings } from '../types';
   import Icon from './Icon.svelte';
 
@@ -30,7 +33,7 @@
   }
 
   const TABS = ['general', 'editor', 'files', 'daily', 'templates', 'hotkeys', 'start', 'canvas', 'board', 'sync', 'about'] as const;
-  const SOON = new Set(['sync']);
+  const SOON = new Set<string>();
 
   const defs: Def[] = [
     { id: 'language', tab: 'general', control: 'select', scope: 'app', key: 'language', options: LANGS.map((l) => ({ value: l.id, label: ('lang.' + l.id) as Key })) },
@@ -215,6 +218,36 @@
     };
   });
 
+  // ───────────── Google Drive sync ─────────────
+  $effect(() => {
+    if (tab === 'sync' || results) {
+      void refreshSync();
+      void refreshHistory();
+    }
+  });
+  let openRuns = $state<Set<number>>(new Set());
+  const toggleRun = (id: number) => {
+    const n = new Set(openRuns);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    openRuns = n;
+  };
+  const when = (ms: number) => new Date(ms).toLocaleString(i18n.lang, { dateStyle: 'medium', timeStyle: 'short' });
+
+  async function restore() {
+    if (sync.info.vaultEmpty) {
+      const found = await remoteVaults();
+      const pick = await pickDialog({
+        placeholder: t('sync.restore.pick'),
+        items: () => found.map((v) => ({ id: v.id, label: v.name, right: t('sync.restore.files', { n: v.files }), detail: v.updated ? when(v.updated) : '' })),
+        empty: t('sync.restore.empty'),
+      });
+      if (pick) await restoreInto(pick.id);
+    } else {
+      await pullNow();
+    }
+  }
+
   const close = () => (ui.settingsOpen = false);
 </script>
 
@@ -307,6 +340,142 @@
             </div>
           {/each}
         </div>
+      {:else if tab === 'sync'}
+        <h2>{t('settings.sync')}</h2>
+        <div class="set-card sync-privacy">
+          <div class="set-row"><div class="set-text"><div class="set-desc sync-privacy-text">{t('sync.privacy')}</div></div></div>
+        </div>
+        {#if !sync.info.available}
+          <div class="banner warn sync-banner"><Icon name="alert" size={15} /><span class="grow"><b>{t('sync.unavailable')}</b> {t('sync.unavailable.d')}</span></div>
+        {:else}
+          {#if sync.info.mock}<div class="banner warn sync-banner"><Icon name="alert" size={15} /><span class="grow">{t('sync.mock')}</span></div>{/if}
+          <div class="set-card">
+            {#if !sync.info.connected}
+              <div class="set-row">
+                <div class="set-text">
+                  <div class="set-name">{t('sync.connect')}</div>
+                  <div class="set-desc">{sync.info.connecting ? t('sync.connecting') : t('sync.connect.d')}</div>
+                </div>
+                <div class="set-control">
+                  {#if sync.info.connecting}
+                    <button class="btn" onclick={() => void api.syncConnectCancel()}>{t('common.cancel')}</button>
+                  {:else}
+                    <button class="btn primary" data-sync="connect" onclick={() => void connect()}>{t('sync.connect')}</button>
+                  {/if}
+                </div>
+              </div>
+            {:else}
+              <div class="set-row">
+                <div class="set-text">
+                  <div class="set-name">{t('sync.account')}</div>
+                  <div class="set-desc sync-account" data-sync="account">{sync.info.account}</div>
+                  {#if sync.info.reauth}<div class="set-desc sync-warn">{t('sync.reauth')}</div>{:else}<div class="set-desc">{t('sync.disconnect.d')}</div>{/if}
+                </div>
+                <div class="set-control">
+                  {#if sync.info.reauth}<button class="btn primary" onclick={() => void connect()}>{t('sync.reauth.btn')}</button>{/if}
+                  <button class="btn" data-sync="disconnect" onclick={() => void disconnect()}>{t('sync.disconnect')}</button>
+                </div>
+              </div>
+            {/if}
+          </div>
+
+          {#if sync.info.connected && !sync.info.reauth}
+            {#if !sync.info.vaultOpen}
+              <div class="muted-text sync-gap">{t('sync.needVault')}</div>
+            {:else}
+              <div class="section-title">{sync.info.vaultName}</div>
+              <div class="set-card">
+                <div class="set-row">
+                  <div class="set-text">
+                    <div class="set-name" data-sync="status">{statusLine(sync.info)}</div>
+                    {#if sync.info.running && sync.info.progress && sync.info.progress.total > 0}
+                      <div class="sync-bar" role="progressbar" aria-valuemin="0" aria-valuemax={sync.info.progress.total} aria-valuenow={sync.info.progress.done}><span style:width={(100 * sync.info.progress.done) / sync.info.progress.total + '%'}></span></div>
+                      <div class="set-desc sync-current">{sync.info.progress.current}</div>
+                    {/if}
+                  </div>
+                  <div class="set-control">
+                    {#if sync.info.running}
+                      <button class="btn" onclick={() => void api.syncCancel()}>{t('sync.stop')}</button>
+                    {:else}
+                      <button class="btn primary" data-sync="now" onclick={() => void backUpNow()}>{t('sync.now')}</button>
+                    {/if}
+                  </div>
+                </div>
+                <div class="set-row">
+                  <div class="set-text">
+                    <div class="set-name">{t('sync.restore')}</div>
+                    <div class="set-desc">{t('sync.restore.d')}</div>
+                  </div>
+                  <div class="set-control"><button class="btn" data-sync="restore" disabled={sync.info.running} onclick={() => void restore()}>{t('sync.restore')}</button></div>
+                </div>
+                <div class="set-row">
+                  <div class="set-text">
+                    <div class="set-name">{t('sync.interval')}</div>
+                    <div class="set-desc">{t('sync.interval.d')}</div>
+                  </div>
+                  <div class="set-control">
+                    <select value={sync.info.config.interval} aria-label={t('sync.interval')} onchange={(e) => void setConfig({ interval: e.currentTarget.value })}>
+                      {#each INTERVALS as i (i)}<option value={i}>{t(('sync.interval.' + i) as Key)}</option>{/each}
+                    </select>
+                  </div>
+                </div>
+                <div class="set-row">
+                  <div class="set-text">
+                    <div class="set-name">{t('sync.excludes')}</div>
+                    <div class="set-desc">{t('sync.excludes.d')}</div>
+                  </div>
+                  <div class="set-control">
+                    <textarea class="input" rows="3" spellcheck="false" aria-label={t('sync.excludes')} value={sync.info.config.excludes.join('\n')} onchange={(e) => void setConfig({ excludes: e.currentTarget.value.split('\n').map((x) => x.trim()).filter(Boolean) })}></textarea>
+                  </div>
+                </div>
+              </div>
+
+              {#if sync.conflicts.length}
+                <div class="banner warn sync-banner sync-conflicts" data-sync="conflicts">
+                  <Icon name="alert" size={15} />
+                  <div class="grow">
+                    <div>{t('sync.conflictBanner')}</div>
+                    <ul>
+                      {#each sync.conflicts as f (f)}<li><button class="link-btn" onclick={() => (openFile(f, { newTab: true }), (ui.settingsOpen = false))}>{f}</button></li>{/each}
+                    </ul>
+                  </div>
+                  <button class="btn small" onclick={() => (sync.conflicts = [])}>{t('common.ok')}</button>
+                </div>
+              {/if}
+
+              <div class="section-title">{t('sync.history')}</div>
+              <div class="set-card sync-history" data-sync="history">
+                {#each sync.history as r (r.id)}
+                  <div class="sync-run" class:bad={r.status !== 'ok'}>
+                    <button class="sync-run-head" aria-expanded={openRuns.has(r.id)} onclick={() => toggleRun(r.id)}>
+                      <Icon name={openRuns.has(r.id) ? 'chevronDown' : 'chevronRight'} size={13} />
+                      <span class="sync-when">{when(r.started)}</span>
+                      <span class="sync-status">{tr('sync.status.' + r.status)}</span>
+                      <span class="sync-counts">
+                        <span title={t('sync.up')}>↑ {r.uploaded}</span>
+                        <span title={t('sync.down')}>↓ {r.downloaded}</span>
+                        <span title={t('sync.conflicts')} class:hot={r.conflicts > 0}>⇄ {r.conflicts}</span>
+                        <span title={t('sync.errors')} class:hot={r.errors > 0}>! {r.errors}</span>
+                      </span>
+                    </button>
+                    {#if openRuns.has(r.id)}
+                      <div class="sync-details">
+                        <div class="muted-text">{tr('sync.trigger.' + r.trigger)}{r.deleted ? ` · ${t('sync.deleted')} ${r.deleted}` : ''}</div>
+                        {#each r.details as d, i (i)}
+                          <div class="sync-detail" class:bad={d.kind === 'error'} class:conf={d.kind === 'conflict'}><span class="k">{tr('sync.kind.' + d.kind)}</span><span class="p">{d.path}</span>{#if d.note}<span class="n">{d.note}</span>{/if}</div>
+                        {:else}
+                          <div class="muted-text">–</div>
+                        {/each}
+                      </div>
+                    {/if}
+                  </div>
+                {:else}
+                  <div class="muted-text sync-empty">{t('sync.history.empty')}</div>
+                {/each}
+              </div>
+            {/if}
+          {/if}
+        {/if}
       {:else if tab === 'about'}
         <h2>{t('settings.about')}</h2>
         <div class="set-card">

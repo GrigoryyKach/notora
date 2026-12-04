@@ -11,6 +11,7 @@ import { bridge } from './bridge.svelte';
 import { cfg } from './config.svelte';
 import { docs } from './docs.svelte';
 import * as ops from './ops';
+import { backUpNow } from './sync.svelte';
 import { pickDialog, ui } from './ui.svelte';
 import { vault } from './vault.svelte';
 import { ws } from './workspace.svelte';
@@ -120,6 +121,7 @@ export const commands: Command[] = [
   { id: 'app.settings', name: 'cmd.settings', keys: ['Ctrl+,'], global: true, run: () => void (ui.settingsOpen = true) },
   { id: 'app.openVaultSwitcher', name: 'cmd.vaultSwitcher', keys: [], run: () => void (ws.leftOpen = true) },
   { id: 'view.start', name: 'cmd.start', keys: ['Ctrl+Alt+H'], global: true, needsVault: true, run: () => ops.openStart() },
+  { id: 'sync.now', name: 'cmd.syncNow', keys: [], needsVault: true, run: () => void backUpNow() },
   { id: 'file.today', name: 'cmd.today', keys: ['Ctrl+Alt+D'], global: true, needsVault: true, run: ops.openDaily },
   { id: 'file.newNote', name: 'cmd.newNote', keys: ['Ctrl+N'], global: true, needsVault: true, run: () => void ops.newNote() },
   { id: 'file.newFolder', name: 'cmd.newFolder', keys: [], needsVault: true, run: () => void ops.newFolder() },

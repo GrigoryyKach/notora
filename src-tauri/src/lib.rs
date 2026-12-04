@@ -25,6 +25,7 @@ pub mod canvas;
 pub mod pdf;
 pub mod demo;
 pub mod dql;
+pub mod gsync;
 pub mod index;
 pub mod links;
 pub mod parse;
@@ -124,7 +125,14 @@ fn write_report(name: String, text: String) -> Result<(), String> {
 
 #[tauri::command]
 fn exit_app(app: tauri::AppHandle) {
+    // A Drive sync that is due gets at most ten seconds before the app closes.
+    gsync::manager::on_exit(&app);
     app.exit(0);
+}
+
+/// The test switches (`--shot`, `--selftest`, the mock Drive) only work with a throwaway data folder.
+pub fn dev_switches_on() -> bool {
+    std::env::var_os("NOTORA_DATA_DIR").is_some()
 }
 
 /// Folder for the demo vault (`--demo`), refreshed on every call.
@@ -870,9 +878,11 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(Upd::default())
         .manage(App::default())
+        .manage(gsync::manager::SyncMgr::default())
         .manage(Live(Mutex::new(WinState::default())))
         .setup(|app| {
             restore_window(app.handle());
+            gsync::manager::start_scheduler(app.handle().clone());
             // Safety net: the window is shown even if the frontend never reports in.
             let handle = app.handle().clone();
             std::thread::spawn(move || {
@@ -939,7 +949,18 @@ pub fn run() {
             dql_run,
             dql_inline,
             base_run,
-            start_stats
+            start_stats,
+            gsync::manager::sync_info,
+            gsync::manager::sync_connect,
+            gsync::manager::sync_connect_cancel,
+            gsync::manager::sync_disconnect,
+            gsync::manager::sync_set_config,
+            gsync::manager::sync_history,
+            gsync::manager::sync_cancel,
+            gsync::manager::sync_run,
+            gsync::manager::sync_remote_vaults,
+            gsync::manager::sync_restore,
+            gsync::manager::sync_dev_mock
         ])
         .run(tauri::generate_context!())
         .expect("error while running Notora");
