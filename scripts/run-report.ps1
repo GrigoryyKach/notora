@@ -17,7 +17,7 @@ New-Item -ItemType Directory -Force $DataDir | Out-Null
 $env:NOTORA_DATA_DIR = $DataDir
 $file = Join-Path $DataDir "reports\$Report"
 $sw = [Diagnostics.Stopwatch]::StartNew()
-$p = Start-Process -FilePath $Exe -ArgumentList $AppArgs -PassThru
+$p = Start-Process -FilePath $Exe -ArgumentList ($AppArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -PassThru
 
 function Get-Tree([int]$rootId) {
   $all = Get-CimInstance Win32_Process

@@ -55,7 +55,7 @@ if ($Height -gt $area.Height - 40) { $Height = $area.Height - 40 }
 if (-not $DataDir) { $DataDir = Join-Path ([IO.Path]::GetTempPath()) ("notora-shot-" + [Guid]::NewGuid().ToString('N').Substring(0, 8)) }
 New-Item -ItemType Directory -Force $DataDir | Out-Null
 $env:NOTORA_DATA_DIR = $DataDir
-$p = Start-Process -FilePath $Exe -ArgumentList $AppArgs -PassThru
+$p = Start-Process -FilePath $Exe -ArgumentList ($AppArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -PassThru
 try {
   $deadline = (Get-Date).AddSeconds(30)
   $h = [IntPtr]::Zero
