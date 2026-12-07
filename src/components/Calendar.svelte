@@ -77,10 +77,10 @@
 
 <div class="cal" aria-label={t('cal.label')}>
   <div class="cal-head">
-    <button class="icon-btn" title={t('cal.prev')} aria-label={t('cal.prev')} onclick={() => go(-1)}><Icon name="back" size={15} /></button>
+    <button class="icon-btn" title={t('cal.prev')} aria-label={t('cal.prev')} onclick={() => go(-1)}><Icon name="chevronLeft" size={15} /></button>
     <div class="cal-title">{title}</div>
     <button class="btn small" onclick={goToday}>{t('cal.today')}</button>
-    <button class="icon-btn" title={t('cal.next')} aria-label={t('cal.next')} onclick={() => go(1)}><Icon name="forward" size={15} /></button>
+    <button class="icon-btn" title={t('cal.next')} aria-label={t('cal.next')} onclick={() => go(1)}><Icon name="chevronRight" size={15} /></button>
   </div>
   <div class="cal-grid">
     <div class="cal-wk head" title={t('cal.week')}>{t('cal.weekShort')}</div>

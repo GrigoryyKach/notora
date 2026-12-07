@@ -1,5 +1,6 @@
 // Widgets of live preview and reading mode: checkboxes, bullets, images, math, tables, embedded notes, callout titles.
 
+import { CALLOUT_LUCIDE } from '../components/lucide';
 import { StateEffect } from '@codemirror/state';
 import { EditorView, WidgetType } from '@codemirror/view';
 import { parseTable, renderInline } from './inlineRender';
@@ -251,21 +252,8 @@ export class EmbedWidget extends WidgetType {
 
 // ───────────── callouts ─────────────
 
-const ICONS: Record<string, string> = {
-  note: 'M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z',
-  info: 'M12 16v-4M12 8h.01M22 12a10 10 0 11-20 0 10 10 0 0120 0z',
-  tip: 'M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0012 2z',
-  warning: 'M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0zM12 9v4M12 17h.01',
-  danger: 'M13 2L3 14h9l-1 8 10-12h-9z',
-  success: 'M20 6L9 17l-5-5',
-  question: 'M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01M22 12a10 10 0 11-20 0 10 10 0 0120 0z',
-  failure: 'M18 6L6 18M6 6l12 12',
-  bug: 'M8 2l1.9 1.9M16 2l-1.9 1.9M9 7.1V6a3 3 0 016 0v1.1M12 20a6 6 0 01-6-6v-3a4 4 0 014-4h4a4 4 0 014 4v3a6 6 0 01-6 6zM12 20v-9M6.5 13H2M17.5 13H22',
-  example: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
-  quote: 'M3 21c3 0 7-1 7-8V5c0-1.1-.9-2-2-2H4a2 2 0 00-2 2v6a2 2 0 002 2h3M15 21c3 0 7-1 7-8V5c0-1.1-.9-2-2-2h-4a2 2 0 00-2 2v6a2 2 0 002 2h3',
-  abstract: 'M8 2h8v4H8zM16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01',
-  todo: 'M22 12a10 10 0 11-20 0 10 10 0 0120 0zM9 12l2 2 4-4',
-};
+// Callout icons: Lucide (lucide-static 1.88.0, ISC), original elements; see lucide.ts.
+const ICONS = CALLOUT_LUCIDE;
 
 const ALIASES: Record<string, string> = {
   summary: 'abstract', tldr: 'abstract', hint: 'tip', important: 'tip', check: 'success', done: 'success', help: 'question', faq: 'question',
@@ -290,9 +278,7 @@ function iconSvg(kind: string): SVGSVGElement {
   svg.setAttribute('stroke-width', '2');
   svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round');
-  const p = document.createElementNS(ns, 'path');
-  p.setAttribute('d', ICONS[kind] ?? ICONS.note);
-  svg.append(p);
+  svg.innerHTML = ICONS[kind] ?? ICONS.note;
   return svg;
 }
 

@@ -105,7 +105,7 @@
 
 .btools {
   position: absolute; z-index: 5; left: 50%; top: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; flex-wrap: wrap; justify-content: center;
-  max-width: calc(100% - 24px); padding: 4px 6px; border-radius: var(--r-lg); border: 1px solid var(--line-strong); background: var(--card); box-shadow: var(--shadow-float);
+  width: max-content; max-width: calc(100% - 24px); padding: 4px 6px; border-radius: var(--r-lg); border: 1px solid var(--line-strong); background: var(--card); box-shadow: var(--shadow-float);
 }
 .btools .icon-btn.on { background: var(--raised-2); }
 .btools .icon-btn.danger:hover { color: var(--bad-text); }

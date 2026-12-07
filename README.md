@@ -306,4 +306,4 @@ If you find Notora useful, you can support its development: <https://donatello.t
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Third-party licences: Excalidraw and React are MIT; the bundled fonts (Excalifont, Virgil, Cascadia Code, Nunito, Liberation Sans, Lilita One, Comic Shanns, IBM Plex) are under the SIL Open Font License or compatible free licences.
+MIT, see [LICENSE](LICENSE). Third-party licences: Excalidraw and React are MIT; the bundled fonts (Excalifont, Virgil, Cascadia Code, Nunito, Liberation Sans, Lilita One, Comic Shanns, IBM Plex) are under the SIL Open Font License or compatible free licences. Interface icons are from [Lucide](https://lucide.dev) (ISC, see [third_party/LUCIDE-LICENSE.txt](third_party/LUCIDE-LICENSE.txt)).
